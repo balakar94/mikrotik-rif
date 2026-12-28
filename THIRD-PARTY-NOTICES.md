@@ -18,7 +18,7 @@ cargo about generate about.hbs --output-file THIRD-PARTY-NOTICES.md --fail --fro
 
 ## Overview
 
-- Apache License 2.0 — 381 crate(s)
+- Apache License 2.0 — 371 crate(s)
 - MIT License — 108 crate(s)
 - ISC License — 19 crate(s)
 - Unicode License v3 — 19 crate(s)
@@ -39,7 +39,7 @@ copyright headers in `text`; they are merged here into a single section per
 SPDX identifier with one aggregated `used_by` list, and every distinct text
 found for that identifier is reproduced below.
 
-### Apache License 2.0 — 381 crate(s)
+### Apache License 2.0 — 371 crate(s)
 
 Used by:
 
@@ -75,28 +75,18 @@ Used by:
 - `windows-strings 0.5.1` — https://github.com/microsoft/windows-rs
 - `windows-sys 0.52.0` — https://github.com/microsoft/windows-rs
 - `windows-sys 0.59.0` — https://github.com/microsoft/windows-rs
-- `windows-sys 0.60.2` — https://github.com/microsoft/windows-rs
 - `windows-sys 0.61.2` — https://github.com/microsoft/windows-rs
 - `windows-targets 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows-targets 0.53.5` — https://github.com/microsoft/windows-rs
 - `windows-threading 0.2.1` — https://github.com/microsoft/windows-rs
 - `windows 0.62.2` — https://github.com/microsoft/windows-rs
 - `windows_aarch64_gnullvm 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_aarch64_gnullvm 0.53.1` — https://github.com/microsoft/windows-rs
 - `windows_aarch64_msvc 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_aarch64_msvc 0.53.1` — https://github.com/microsoft/windows-rs
 - `windows_i686_gnu 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_i686_gnu 0.53.1` — https://github.com/microsoft/windows-rs
 - `windows_i686_gnullvm 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_i686_gnullvm 0.53.1` — https://github.com/microsoft/windows-rs
 - `windows_i686_msvc 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_i686_msvc 0.53.1` — https://github.com/microsoft/windows-rs
 - `windows_x86_64_gnu 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_x86_64_gnu 0.53.1` — https://github.com/microsoft/windows-rs
 - `windows_x86_64_gnullvm 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_x86_64_gnullvm 0.53.1` — https://github.com/microsoft/windows-rs
 - `windows_x86_64_msvc 0.52.6` — https://github.com/microsoft/windows-rs
-- `windows_x86_64_msvc 0.53.1` — https://github.com/microsoft/windows-rs
 - `zerocopy-derive 0.8.57` — https://github.com/google/zerocopy
 - `zerocopy 0.8.57` — https://github.com/google/zerocopy
 - `web-time 1.1.0` — https://github.com/daxpedda/web-time
@@ -311,7 +301,7 @@ Used by:
 - `winit 0.30.13` — https://github.com/rust-windowing/winit
 - `bytemuck 1.25.2` — https://github.com/Lokathor/bytemuck
 - `bytemuck_derive 1.12.1` — https://github.com/Lokathor/bytemuck
-- `ab_glyph 0.2.32` — https://github.com/alexheretic/ab-glyph
+- `ab_glyph 0.2.33` — https://github.com/alexheretic/ab-glyph
 - `ab_glyph_rasterizer 0.1.10` — https://github.com/alexheretic/ab-glyph
 - `accesskit 0.25.1` — https://github.com/AccessKit/accesskit
 - `accesskit_atspi_common 0.21.0` — https://github.com/AccessKit/accesskit
@@ -373,9 +363,9 @@ Used by:
 - `objc2-metal 0.3.2` — https://github.com/madsmtm/objc2
 - `objc2-quartz-core 0.3.2` — https://github.com/madsmtm/objc2
 - `objc2-ui-kit 0.3.2` — https://github.com/madsmtm/objc2
-- `owned_ttf_parser 0.25.1` — https://github.com/alexheretic/owned-ttf-parser
+- `owned_ttf_parser 0.25.3` — https://github.com/alexheretic/owned-ttf-parser
 - `pin-project-internal 1.1.13` — https://github.com/taiki-e/pin-project
-- `pin-project-lite 0.2.17` — https://github.com/taiki-e/pin-project-lite
+- `pin-project-lite 0.2.19` — https://github.com/taiki-e/pin-project-lite
 - `pin-project 1.1.13` — https://github.com/taiki-e/pin-project
 - `portable-atomic-util 0.2.8` — https://github.com/taiki-e/portable-atomic-util
 - `portable-atomic 1.15.0` — https://github.com/taiki-e/portable-atomic
@@ -391,10 +381,10 @@ Used by:
 - `rustc-hash 2.1.3` — https://github.com/rust-lang/rustc-hash
 - `rustversion 1.0.23` — https://github.com/dtolnay/rustversion
 - `semver 1.0.28` — https://github.com/dtolnay/semver
-- `serde 1.0.229` — https://github.com/serde-rs/serde
-- `serde_core 1.0.229` — https://github.com/serde-rs/serde
-- `serde_derive 1.0.229` — https://github.com/serde-rs/serde
-- `serde_json 1.0.154` — https://github.com/serde-rs/json
+- `serde 1.0.230` — https://github.com/serde-rs/serde
+- `serde_core 1.0.230` — https://github.com/serde-rs/serde
+- `serde_derive 1.0.230` — https://github.com/serde-rs/serde
+- `serde_json 1.0.157` — https://github.com/serde-rs/json
 - `serde_repr 0.1.21` — https://github.com/dtolnay/serde-repr
 - `shlex 2.0.1` — https://github.com/comex/rust-shlex
 - `simdutf8 0.1.5` — https://github.com/rusticstuff/simdutf8
@@ -8171,8 +8161,8 @@ Used by:
 - `calloop-wayland-source 0.3.0` — https://github.com/smithay/calloop-wayland-source
 - `calloop-wayland-source 0.4.1` — https://github.com/smithay/calloop-wayland-source
 - `wayland-csd-frame 0.3.0` — https://github.com/rust-windowing/wayland-csd-frame
-- `zbus 5.19.0` — https://github.com/z-galaxy/zbus/
-- `zbus_macros 5.19.0` — https://github.com/z-galaxy/zbus/
+- `zbus 5.19.1` — https://github.com/z-galaxy/zbus/
+- `zbus_macros 5.19.1` — https://github.com/z-galaxy/zbus/
 - `zbus_names 4.3.5` — https://github.com/z-galaxy/zbus/
 - `zbus_xml 5.2.1` — https://github.com/z-galaxy/zbus/
 - `zvariant 5.15.1` — https://github.com/z-galaxy/zbus/
