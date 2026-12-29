@@ -6,11 +6,6 @@ words are honest about this repository's current state:
 - **done** — shipped and verified.
 - **implemented, off by default** — the code and tests exist, but the feature is
   inert until configured; the product does not use it yet.
-- **implemented, exercised only by seed replay** — the harness and tests exist
-  and run on the normal path, but the scheduled campaign is non-blocking and
-  only seed replay has actually executed.
-- **implemented, pending its first run** — the YAML or code is in the tree, but
-  no real release has exercised it yet.
 - **candidate** — worth considering, not scheduled.
 - **not planned for now** — deliberately out of scope.
 
@@ -55,10 +50,11 @@ Everything below is post-1.0 work: none of it blocks the release, and the
   `cargo-semver-checks check-release --baseline-rev v1.0.0`, so an accidental
   break of the published 1.x surface fails the pull-request gate.
 
-- **Fuzzing harness** — *implemented, exercised only by seed replay.* Four
-  `cargo-fuzz` targets live under `fuzz/` with a committed seed corpus and a
-  `verify_corpus` example; the scheduled workflow (`.github/workflows/fuzz.yml`)
-  is non-blocking and only seed replay has actually executed.
+- **Fuzzing harness** — *done.* Four `cargo-fuzz` targets live under `fuzz/`
+  with a committed seed corpus and a `verify_corpus` example; the scheduled
+  non-blocking workflow (`.github/workflows/fuzz.yml`) runs the campaign
+  weekly, and CI replays the seed corpus and checks it matches
+  `gen_corpus.py`.
 
 - **Criterion benchmarks** — *done.* `benches/parser.rs` measures the scanner,
   indexing, the codec, expansion and the cache, and is declared with
@@ -91,29 +87,29 @@ Everything below is post-1.0 work: none of it blocks the release, and the
   It complements, rather than replaces, `SHA256SUMS.txt` and the optional
   minisign signature; the in-app updater does not consume it.
 
-- **Intel macOS (x86_64) `.dmg`** — *implemented, pending its first run.*
-  `build.yml` gained a `macos-15-intel` leg that publishes
-  `mikrotik-rif_<version>_amd64.dmg`, and `src/update.rs` picks the `.dmg` for
-  the running macOS architecture (`_amd64` / `_arm64`). GitHub lists that
-  runner label as available through 2027, not permanently, so the leg needs a
-  newer label before then; the first release with this leg is still pending.
+- **Intel macOS (x86_64) `.dmg`** — *done.* `build.yml` has a
+  `macos-15-intel` leg that publishes `mikrotik-rif_<version>_amd64.dmg`;
+  v1.1.0 shipped both `_amd64.dmg` and `_arm64.dmg`, and `src/update.rs` picks
+  the `.dmg` for the running macOS architecture. GitHub lists the runner label
+  as available through 2027, not permanently, so the leg will need a newer
+  label before then.
 
-- **Draft-then-promote releases** — *implemented, pending its first run.*
-  `release.yml` creates the GitHub Release as a draft, verifies the uploaded
-  asset names against `SHA256SUMS.txt`, and only then promotes it with
-  `gh release edit --draft=false --latest`. A failed name check leaves a draft
-  instead of a public release.
+- **Draft-then-promote releases** — *done.* `release.yml` creates the GitHub
+  Release as a draft, verifies the uploaded asset names against
+  `SHA256SUMS.txt`, and only then promotes it with
+  `gh release edit --draft=false --latest`; v1.1.0 was published with this
+  flow. A failed name check leaves a draft instead of a public release.
 
-- **Linux glibc 2.39 floor** — *documented, not addressed.* The `ubuntu-24.04`
-  runners produce `.deb`, `.rpm` and AppImage artifacts that require glibc
-  2.39+ (Ubuntu 24.04+, Debian 13+, Fedora 40+, RHEL 10+); Debian 12,
-  Ubuntu 22.04 and RHEL 9 have to build from source. Building on an older
-  baseline (a container image or an older runner) is a *candidate*.
+- **Linux glibc 2.39 floor** — *candidate.* The `ubuntu-24.04` runners produce
+  `.deb`, `.rpm` and AppImage artifacts that require glibc 2.39+ (Ubuntu 24.04+,
+  Debian 13+, Fedora 40+, RHEL 10+); Debian 12, Ubuntu 22.04 and RHEL 9 have
+  to build from source. That floor is documented in `README.md` and
+  `docs/RELEASE.md`; building on an older baseline (a container image or an
+  older runner) is not addressed yet.
 
 ## Release signing
 
-- **Binary/release signing with minisign** — *implemented, off by default, not
-  operational yet.*
+- **Binary/release signing with minisign** — *implemented, off by default.*
 
   The updater already knows how to verify `SHA256SUMS.txt.minisig` when a public
   key is embedded at build time (`src/update.rs`, `verify_minisign`), and the
@@ -143,8 +139,8 @@ Everything below is post-1.0 work: none of it blocks the release, and the
 ## Product and quality
 
 - **Native review of the six non-English translations** (de, es, fr, lv, ru, zh)
-  — *pending.* A test guarantees every locale defines every identifier; wording
-  quality has not had a native-speaker pass. (0.4.0 added the missing
+  — *candidate.* A test guarantees every locale defines every identifier;
+  wording quality has not had a native-speaker pass. (0.4.0 added the missing
   `error-open-*`, `empty-no-readable` and `hint-find-keys` identifiers with
   best-effort translations.)
 
@@ -153,7 +149,14 @@ Everything below is post-1.0 work: none of it blocks the release, and the
   annotations for triage but do not block CI; the tree carries known pedantic
   hygiene findings (matrix expansions in build scripts, artifact credential
   persistence). Dependabot was removed in 2026-10: dependency freshness is
-  handled manually (advisories stay gated by the `cargo-deny` job).
+  handled manually, with a scheduled weekly advisory check (below).
+
+- **Scheduled advisory check** — *done.* `.github/workflows/advisories.yml`
+  runs `cargo deny check advisories licenses sources` weekly (Mondays 05:23
+  UTC) and on `workflow_dispatch`, with the same pinned cargo-deny 0.19.0,
+  `deny.toml` policy, read-only deny job and source/lock checks as CI. A
+  failure opens or comments on one tracking issue through a separate
+  `issues: write` notify job.
 
 - **Updater UI state-machine tests** — *done.* The check and download state,
   plus the `poll` transitions that decide what Settings shows, live in the
@@ -184,14 +187,14 @@ Everything below is post-1.0 work: none of it blocks the release, and the
   exempt. Covered by `extract_refuses_more_files_than_the_cap_without_writing_any`
   and `extract_file_cap_*`.
 
-- **CI: pin Rust 1.100.0 everywhere** — *done.* `rust-toolchain.toml`,
-  `Cargo.toml` (`rust-version`) and every CI/release job use 1.100.0, so the
+- **CI: pin Rust 1.101.0 everywhere** — *done.* `rust-toolchain.toml`,
+  `Cargo.toml` (`rust-version`) and every CI/release job use 1.101.0, so the
   3-OS test matrix, the MSRV compile gate, formatting, packaging and local
   builds all exercise the same toolchain.
 
-- **AppImage host integration** for double-click `.rif` — *host-dependent.* The
-  portable image carries the desktop entry and MIME XML but does not install
-  them; a host integrator (e.g. `appimage-launcher`) is required.
+- **AppImage host integration** for double-click `.rif` — *not planned for
+  now.* The portable image carries the desktop entry and MIME XML but does not
+  install them; a host integrator (e.g. `appimage-launcher`) is required.
 
 - **Third-party notices** — *done.* `THIRD-PARTY-NOTICES.md` is generated with
   `cargo-about`, shipped inside every package, and checked in CI against
@@ -239,8 +242,8 @@ Everything below is post-1.0 work: none of it blocks the release, and the
   typing, search populates the view cache, dynamic gutter width.
 
 - **Locale and GUI-probe tests** — *done (0.8.2).*
-  `fluent_resources_parse_without_errors`, `shipped_matches_filesystem`,
-  liveness-based `bare_path` probe with headless skip.
+  `fluent_resources_parse_without_errors`, `shipped_matches_filesystem`, and
+  the deterministic `bare_path` GUI-branch probe (test-only env seam).
 
 - **CI drift guards and corpus gate** — *done (0.8.2).* Packaging maps,
   license allow-lists, `verify_corpus` plus regen check; `build.rs` watches

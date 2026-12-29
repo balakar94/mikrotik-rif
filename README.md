@@ -25,7 +25,7 @@ traffic other than the opt-out update check described below.
 
 - **Product name:** MikroTik RIF Viewer
 - **Package / binary:** `mikrotik-rif`
-- **Stack:** Rust (edition 2024) · [eframe/egui](https://github.com/emilk/egui) 0.37
+- **Stack:** Rust (edition 2024) · [eframe/egui](https://github.com/emilk/egui) 0.38
 - **License:** [MIT](LICENSE)
 
 ## Highlights
@@ -104,8 +104,8 @@ newer** — Ubuntu 24.04+, Debian 13+, Fedora 40+ and RHEL 10+ work. Debian 12,
 Ubuntu 22.04 and RHEL 9 are below that floor: build from source, or use an
 AppImage built against an older glibc (none of the current releases are).
 
-These builds are intentionally unsigned. Removing the first-launch warnings
-needs paid Apple and Windows certificates. On macOS it also needs notarization
+These builds are intentionally not code-signed. Removing the first-launch
+warnings needs paid Apple and Windows certificates. On macOS it also needs notarization
 through Apple's notary service plus a hardened-runtime and entitlements review,
 which CI secrets alone cannot provide; both remain [`ROADMAP.md`](ROADMAP.md)
 items.
@@ -180,7 +180,8 @@ mikrotik-rif --extract supout.rif --all --out parts/
 `--extract` selects either the first part whose label matches `--module` exactly
 or, with `--all`, every readable part. Module labels are the short section names
 used inside a capture (`firewall`, `export`, `interface`, …), not RouterOS menu
-paths; run `--list` to see the exact labels in a given file. Output goes to
+paths; run `--list` (or `--list --json`, whose `label` field is the exact label
+with unsafe display characters JSON-escaped) to see the labels in a given file. Output goes to
 `<dir>/<sanitised-label>.txt` with `--out`, to standard output with `--stdout`,
 or by default to a `<capture-stem>.parts/` directory beside the capture. `--all`
 disambiguates colliding labels with a numeric suffix instead of overwriting. A
@@ -190,10 +191,11 @@ unreadable module) and `2` for a malformed command line. Captures larger than
 512 MiB are rejected up-front with `file too large (>512 MiB)`.
 
 A capture body is untrusted input. When `--stdout` writes to a live terminal,
-control characters other than tab, CR and LF are replaced with `?`, so a
-hostile module cannot emit ANSI/OSC sequences (clipboard writes, fake prompts,
-screen clears). Redirecting or piping keeps the bytes exact; pass `--force-raw`
-to keep them exact on a terminal too.
+control characters and bidi or zero-width format characters other than tab, CR
+and LF are replaced with `?`, so a hostile module cannot emit ANSI/OSC
+sequences (clipboard writes, fake prompts, screen clears) or spoof displayed
+text. Redirecting or piping keeps the bytes exact; pass `--force-raw` to keep
+them exact on a terminal too.
 
 On Windows, release builds are GUI-subsystem executables (so double-clicking
 does not open a console window). If a console does not attach their standard
@@ -225,7 +227,7 @@ The gear in the top bar (and on the welcome and home screens), or
 
 ## Requirements
 
-- Rust 1.100.0 or newer (edition 2024) to build.
+- Rust 1.101.0 or newer (edition 2024) to build.
 - A Vulkan/Metal/DX12-capable GPU for the default eframe `wgpu` renderer.
 - No runtime dependencies beyond the bundled fonts. On Linux, a desktop with
   X11 or Wayland plus glibc 2.39 or newer (see [Install](#install)).
@@ -256,10 +258,11 @@ cargo +nightly fuzz run parse_capture   # needs a nightly toolchain; see fuzz/RE
 ```
 
 The fuzz campaign is scheduled and non-blocking (findings are surfaced as a
-failed job plus an uploaded crash artifact, never as a gate on a pull request),
-and the committed harness is exercised only by seed replay on the normal test
-path. See [`fuzz/README.md`](fuzz/README.md) and
-[`benches/README.md`](benches/README.md) for the details.
+failed job plus an uploaded crash artifact, never as a gate on a pull request).
+The normal CI path only replays the committed seed corpus and checks that it
+matches `gen_corpus.py`; the scheduled campaign explores new inputs. See
+[`fuzz/README.md`](fuzz/README.md) and [`benches/README.md`](benches/README.md)
+for the details.
 
 The icon assets can be regenerated with `python3 tools/make_icon.py` (needs
 Pillow; uses `iconutil` on macOS).
@@ -315,7 +318,7 @@ SECURITY.md          vulnerability reporting and threat model
 THIRD-PARTY-NOTICES.md  dependency licence texts, shipped inside every package
 about.toml           cargo-about policy for the third-party notices
 about.hbs            template used to render THIRD-PARTY-NOTICES.md
-.github/workflows/   CI, the release pipeline, packaging smoke and scheduled fuzz
+.github/workflows/   CI, the release pipeline, packaging smoke, scheduled fuzz and advisories
 docs/RELEASE.md      release engineering and verified prerequisites
 src/
   lib.rs             library root: exposes the parser, starts the app or dispatches the CLI

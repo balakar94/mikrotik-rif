@@ -4,6 +4,63 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Dependencies: `serde_json` 1.0.154 → 1.0.157 (RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650 and RUSTSEC-2026-0659), `zbus`/`zbus_macros` 5.19.0 →
+  5.19.1 (RUSTSEC-2026-0724), `serde`/`serde_core`/`serde_derive` 1.0.229 →
+  1.0.230, `pin-project-lite` 0.2.17 → 0.2.19, `owned_ttf_parser` 0.25.1 →
+  0.25.3 and `ab_glyph` 0.2.32 → 0.2.33. The update also drops the duplicate
+  `windows-sys` 0.60.2/`windows-targets` 0.53.5 tree. `cargo deny check
+  advisories licenses sources` is clean, and `THIRD-PARTY-NOTICES.md` was
+  regenerated.
+- CLI: `--stdout` sanitisation on a live terminal now replaces bidi and
+  zero-width format characters with `?` as well as C0/C1 controls, reusing
+  the same classification as label/file-name escaping so a hostile module
+  cannot visually spoof text.
+
+### Changed
+
+- Dependencies: `eframe`/`egui` 0.37.0 → 0.38.1 and `rfd` 0.17.2 → 0.18.0;
+  `ureq` 3.5.0 → 3.6.1 with `rustls` 0.23.49 pinned to the pure-Rust `ring`
+  provider (no `aws-lc-rs` CMake/NASM build dependency). Third-party notices
+  regenerated.
+- Toolchain: pinned Rust **1.101.0** in `rust-toolchain.toml`, `Cargo.toml`
+  (`rust-version`), every CI/release/advisory job and matching workflow
+  comments. The fuzz campaign pins `nightly-2026-12-28` for reproducibility.
+- CLI: `--list --json` now preserves the exact capture label (so scripts can
+  feed it back to `--extract --module`) while escaping unsafe display
+  characters as JSON `\uXXXX`; the TSV listing and `--stdout` headers keep
+  their neutralised `escape_label` form.
+- Viewer: in-module find scans now run on a dedicated cancellable background
+  thread instead of walking the whole module on the interface thread on every
+  keystroke; stale results are discarded by request sequence, and the find bar
+  shows a localized “Searching…” state while a scan is pending.
+- CI: added the weekly `.github/workflows/advisories.yml` run of `cargo deny
+  check advisories licenses sources`, with a failure notification that opens
+  or comments on one tracking issue; the packaging workflow now runs a
+  three-OS `verify` matrix (Linux, macOS, Windows) with formatting, clippy,
+  tests and doctests before building any installer; fuzz corpus drift checking
+  detects untracked seeds and the generator removes stale ones.
+- Docs: corrected stale workflow, permission, DMG-background, signing and
+  roadmap-status descriptions; added explicit fuzz replay commands and removed
+  unused roadmap status words.
+
+### Fixed
+
+- Parser: the scanner bounds each line read to the valid line envelope (plus
+  CRLF) instead of scanning the rest of an oversized line before reporting
+  `LineTooLong`, and checks cancellation at every 1 MiB checkpoint inside a
+  single long line.
+- Updater: a failed handoff restores the verified installer and surfaces the
+  error so the user can retry without re-downloading; a `Location` that is
+  only a query or fragment now resolves against the current path instead of
+  inventing a path segment.
+- Tests: the GUI fallback test uses a deterministic test-only entry seam
+  instead of a wall-clock liveness probe.
+
 ## [1.1.0] - 2026-11-24
 
 ### Security

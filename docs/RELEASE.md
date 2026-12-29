@@ -5,33 +5,38 @@ Actions. The workflows live in `.github/workflows/`.
 
 ## Workflows
 
-There are five workflows. `build.yml` owns the packaging matrix; `release.yml`
-only orchestrates it; `ci.yml` is the pull-request gate; `packaging-smoke.yml`
-runs the same packaging matrix outside tags; `fuzz.yml` runs a non-blocking
-scheduled fuzz campaign.
+There are six workflows. `build.yml` owns the packaging matrix and its
+verification job; `release.yml` only orchestrates it; `ci.yml` is the
+pull-request gate; `packaging-smoke.yml` runs the same packaging matrix outside
+tags; `fuzz.yml` runs a non-blocking scheduled fuzz campaign; `advisories.yml`
+checks dependency advisories weekly.
 
 | Workflow | File | Trigger | Purpose |
 | --- | --- | --- | --- |
-| CI | `.github/workflows/ci.yml` | `push` to `main`, `pull_request`, `workflow_dispatch` | The whole pull-request gate: format, lint and test on Linux, macOS and Windows; the MSRV (1.100.0) compile plus the pinned-toolchain `rustfmt` check; `cargo-deny` (advisories, licences and sources); `cargo-semver-checks` against the `v1.0.0` tag for the 1.x library contract; the zizmor workflow audit and the gitleaks secret scan; fuzz-corpus verification and drift guards (notices, packaging maps, licence allow-lists). It does not build release binaries, package anything, or upload artifacts. |
-| Build | `.github/workflows/build.yml` | `workflow_dispatch`, `workflow_call` | Build and package the native installers for all six runner/architecture combinations and upload them as workflow artifacts. It never publishes a release. |
-| Release | `.github/workflows/release.yml` | `push` of tags matching `v*`, `workflow_dispatch` | Orchestration only: it calls `build.yml` (job `build`), generates the SBOM in an unprivileged `sbom` job, then — for `v*` tags and only then — downloads the artifacts, computes checksums, creates a **draft** GitHub Release, verifies the uploaded asset names and finally promotes the draft. |
+| CI | `.github/workflows/ci.yml` | `push` to `main`, `pull_request`, `workflow_dispatch` | The whole pull-request gate: format, lint and test on Linux, macOS and Windows; the MSRV (1.101.0) compile plus the pinned-toolchain `rustfmt` check; `cargo-deny` (advisories, licences and sources); `cargo-semver-checks` against the `v1.0.0` tag for the 1.x library contract; the zizmor workflow audit and the gitleaks secret scan; fuzz-corpus verification and drift guards (notices, packaging maps, licence allow-lists). It does not build release binaries, package anything, or upload artifacts. |
+| Build | `.github/workflows/build.yml` | `workflow_dispatch`, `workflow_call` | Runs a three-OS `verify` matrix (Linux, macOS and Windows: formatting once on Linux, clippy with warnings denied, tests and doctests), then builds and packages the native installers for all six runner/architecture combinations and uploads them as workflow artifacts. It never publishes a release. |
+| Release | `.github/workflows/release.yml` | `push` of tags matching `v*`, `workflow_dispatch` | Orchestration only: it calls `build.yml` (job `build`), generates the SBOM in an unprivileged `sbom` job, then — for `v*` tags, and only then — downloads the artifacts, computes checksums, creates a **draft** GitHub Release, verifies the uploaded asset names and finally promotes the draft. A `dry-run` dispatch still runs the release job's checks and ephemeral minisign round-trip, but never publishes or promotes. |
 | Packaging smoke | `.github/workflows/packaging-smoke.yml` | weekly `schedule`, `workflow_dispatch` | Calls `build.yml` outside tags so a packaging regression (like the v0.1.0 WiX failure) is caught before release week. It never publishes. |
-| Fuzz | `.github/workflows/fuzz.yml` | weekly `schedule`, `workflow_dispatch` | Runs the `cargo-fuzz` campaign (nightly toolchain, per-target time budget). Non-blocking by design: the job may fail, surfacing a crash artifact without gating pull requests or releases. It deliberately does not run on `pull_request`. |
+| Fuzz | `.github/workflows/fuzz.yml` | weekly `schedule`, `workflow_dispatch` | Runs the `cargo-fuzz` campaign (pinned `nightly-2026-12-28`, per-target time budget). Non-blocking by design: the job may fail, surfacing a crash artifact without gating pull requests or releases. It deliberately does not run on `pull_request`. |
+| Advisories | `.github/workflows/advisories.yml` | weekly `schedule`, `workflow_dispatch` | Runs `cargo deny check advisories licenses sources` on the committed lockfile, so a newly published advisory, yanked crate, licence or source drift surfaces between pull requests. The deny job is read-only and dependency-only; a failure lets the `notify` job open or comment on one tracking issue (`issues: write` only). It never builds or publishes artifacts. |
 
 ### Which workflow runs when
 
 - **Push to `main` / pull request** → `ci.yml` only.
-- **Manual `workflow_dispatch` of `build.yml`** → packages every platform and
-  uploads the artifacts to that run. Nothing is published.
-- **Weekly schedule** → `packaging-smoke.yml` (Mondays 06:00 UTC) and
-  `fuzz.yml` (Mondays 04:17 UTC) run on their own; neither can publish.
-- **Manual `workflow_dispatch` of `release.yml`** → calls `build.yml`, uploads
-  the same artifacts, and skips the `release` job because `github.ref` is a
-  branch, not a `v*` tag.
-- **Push of a `v*` tag** → `release.yml` calls `build.yml`, then the `release`
-  job runs: it creates a **draft** GitHub Release, verifies the draft's asset
-  names against `SHA256SUMS.txt`, and only then promotes it to a public,
-  latest release.
+- **Manual `workflow_dispatch` of `build.yml`** → runs `verify`, packages every
+  platform and uploads the artifacts to that run. Nothing is published.
+- **Weekly schedule** → `advisories.yml` (Mondays 05:23 UTC),
+  `packaging-smoke.yml` (Mondays 06:00 UTC) and `fuzz.yml` (Mondays 04:17 UTC)
+  run on their own; none can publish. The advisories job fails when the policy
+  finds a new problem; the fuzz job is non-blocking.
+- **Manual `workflow_dispatch` of `release.yml`** → calls `build.yml` and
+  uploads the same artifacts; the `release` job is skipped unless the dispatch
+  sets `dry-run: true`, in which case it runs the gates and ephemeral minisign
+  round-trip but still never publishes or promotes.
+- **Push of a `v*` tag** → `release.yml` calls `build.yml` (whose `verify` job
+  must pass first), then the `release` job runs: it creates a **draft** GitHub
+  Release, verifies the draft's asset names against `SHA256SUMS.txt`, and only
+  then promotes it to a public, latest release.
 
 **Only a `v*` tag publishes a release.** The `release` job is gated on
 `startsWith(github.ref, 'refs/tags/v')`; every other entry point stops after
@@ -46,14 +51,20 @@ belong to the caller's run and the `release` job fetches them with
 `actions/download-artifact`, whose default `run-id` is `${{ github.run_id }}`.
 This is the standard way to share build artifacts across a `workflow_call`
 boundary; no extra inputs or `run-id` overrides are needed. Permissions can only
-be maintained or reduced across a reusable-workflow call, so `release.yml`
-grants `contents: write` at the workflow level but caps the `build` call at
-`contents: read`.
+be maintained or reduced across a reusable-workflow call: `release.yml` keeps
+the workflow-level default at `contents: read`, the `build` call is capped at
+`contents: read`, the `sbom` job has `contents: read`, and only the `release`
+job grants itself `contents: write`, `attestations: write` and `id-token:
+write`.
 
 CI installs the Linux development packages eframe/winit/wgpu need. The build
-workflow builds the application once per runner (`cargo build --release --locked`)
-and lets cargo-packager consume that binary; it does **not** compile the app
-again. Each architecture is built on its own **native** arm64/x64 runner (no
+workflow first runs its `verify` matrix on Linux, macOS and Windows (formatting
+once on Linux, clippy with warnings denied, tests and doctests on each OS), so
+tag builds, manual packaging and the weekly packaging smoke cannot ship a tree
+that fails the test or lint gate on any supported platform. Then each runner
+builds the application once (`cargo build --release --locked`) and lets
+cargo-packager consume that binary; it does **not** compile the app again. Each
+architecture is built on its own **native** arm64/x64 runner (no
 cross-compilation).
 
 ## Artifacts produced per runner and architecture
@@ -93,7 +104,12 @@ artifacts never collide when the release job merges them into a single `dist/`
 directory. Note that the `.rpm` **file** is renamed but keeps its internal
 NEVRA (`mikrotik-rif-<version>-1.<arch>`); only the download name is uniform.
 
-All builds are **unsigned**. No signing certificates or secrets are used.
+The binaries are **not code-signed**: no Apple Developer ID, Windows
+Authenticode certificate or notarization is used. Separately, the release job
+can optionally sign `SHA256SUMS.txt` with minisign when the
+`MINISIGN_SECRET_KEY` secret and `MIKROTIK_RIF_MINISIGN_PUBKEY` variable are
+configured; that is release-integrity metadata for the updater, not OS code
+signing, and it is off by default.
 
 ## Updater asset contract
 
@@ -206,7 +222,7 @@ uploads it. The release job downloads it into `dist/` before the manifest, so
 it is covered by `SHA256SUMS.txt` and by the build-provenance attestation
 (`actions/attest-build-provenance`, `subject-path: dist/*`).
 
-Reproducibility notes: `rust-toolchain.toml` pins Rust 1.100.0 (the crate
+Reproducibility notes: `rust-toolchain.toml` pins Rust 1.101.0 (the crate
 `rust-version` / MSRV); `build.yml` passes `MIKROTIK_RIF_COMMIT: ${{
 github.sha }}` into `cargo build --release --locked` so the baked-in commit is
 exact even without `.git`; runner labels are pinned (`ubuntu-24.04`,
@@ -464,7 +480,7 @@ These were verified against current upstream sources in September 2026.
 | arm64 AppImage tooling | cargo-packager resolves the host arch and downloads `linuxdeploy-aarch64.AppImage`, `AppRun-aarch64` and `linuxdeploy-plugin-appimage-aarch64.AppImage`; all three assets exist upstream, so the arm64 AppImage build does not depend on FUSE or a system `linuxdeploy`. | cargo-packager 0.11.8 `src/package/appimage/mod.rs`; upstream release assets in `tauri-apps/binary-releases` (tags `linuxdeploy`, `apprun-old`) and `linuxdeploy/linuxdeploy-plugin-appimage` (tag `continuous`) |
 | Windows arm64: native, not cross-compilation | The workflow uses the native `windows-11-arm` runner. For reference, `cargo packager --target <triple>` is supported (the CLI `--target` sets `Config::target_triple`, and the default binary directory becomes `target/<triple>/release`), but cargo-packager never builds: a non-HOST target would require a prior `cargo build --target aarch64-pc-windows-msvc` with the arm64 MSVC toolchain (or `cargo-xwin`). Native packaging avoids that entirely. | cargo-packager 0.11.8 `src/cli/mod.rs`, `src/config/mod.rs`, `src/cli/config.rs`; README ("the packager doesn't build your application") |
 | Linux arm64: native required | Cross-compiling eframe/wgpu from an x86_64 runner is impractical because the dependency graph links native X11/Wayland, Vulkan and winit/rfd code; the native `ubuntu-24.04-arm` runner is used instead. | engineering assessment based on `Cargo.lock` (wayland/x11/vulkan/ash, `xkbcommon-dl`) and the eframe Linux build requirements |
-| Linux dev libraries | eframe 0.37 documents `libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev` (+ `libssl-dev`). `rfd` 0.17.2 defaults to `xdg-portal` + `wayland`, so **GTK3 is not required**. `Cargo.lock` contains no `openssl-sys`, so `libssl-dev` is not required. `libudev-dev`/`libasound2-dev` are only needed for gamepad/audio features that are not enabled. | `emilk/egui` eframe README; crates.io feature list for `rfd` 0.17.0/0.17.2; `Cargo.lock` |
+| Linux dev libraries | eframe 0.38 documents `libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev` (+ `libssl-dev`). `rfd` 0.18.0 defaults to `xdg-portal` + `wayland`, so **GTK3 is not required**. `Cargo.lock` contains no `openssl-sys`, so `libssl-dev` is not required. `libudev-dev`/`libasound2-dev` are only needed for gamepad/audio features that are not enabled. | `emilk/egui` eframe README; crates.io feature list for `rfd` 0.18.0; `Cargo.lock` |
 
 No official `cargo-packager` GitHub Action could be found: `cargo-packager/action`
 returns HTTP 404, no action repository exists under `crabnebula-dev`, and the
@@ -562,17 +578,18 @@ On Windows, if SmartScreen blocks the installer: **More info → Run anyway**.
   `linuxdeploy-aarch64`/`AppRun-aarch64` assets remaining available.
 - arm64 standard runners are 2 vCPU in private repositories, so the arm64 jobs
   are slower and consume plan minutes (they are free-minute eligible).
-- The `macos-15-intel` leg is new in this matrix and has not produced a release
-  artifact yet. GitHub's runner-images support policy lists the label as
+- The `macos-15-intel` leg shipped in v1.1.0 (`mikrotik-rif_1.1.0_amd64.dmg`).
+  GitHub's runner-images support policy lists the `macos-15-intel` label as
   available through 2027, not permanently, so the leg must move to a newer
   `macos-*-intel` label before then.
-- The draft → promote flow has not run on a real tag yet. The first release
-  after this change exercises it; a failed post-upload gate leaves a draft that
-  must be fixed and re-run (never deleted) before promotion.
+- The draft → promote flow ran for v1.1.0 (published 2026-11-24, non-draft,
+  with the expected assets). A failed post-upload gate still leaves a draft
+  that must be fixed and re-run (never deleted) before promotion.
 - The two macOS `.dmg` assets are only distinguishable by their `_amd64` /
   `_arm64` markers. `src/update.rs` matches the marker for the running
-  architecture, and its tests cover both, but the Intel leg has not been through
-  a real release yet.
+  architecture, and its tests cover both; the v1.1.0 release carried both
+  files, though the Intel `.dmg` has not been opened on real Intel hardware
+  here.
 - The exact output filenames (`mikrotik-rif_*`)
   are consumed through globs, so harmless naming changes will not break the
   workflow.
@@ -583,9 +600,9 @@ On Windows, if SmartScreen blocks the installer: **More info → Run anyway**.
   icon slots (`app-position`, `application-folder-position`) are only
   eyeballable on a mounted image from a macOS CI run: check that the window
   is 660x400, the background fills it without scaling artifacts, and the
-  `.app` icon plus the `/Applications` symlink sit centred on the two rings
-  with the arrow between them and each icon label legible on the light
-  gradient in both Light and Dark Mode. The `CI=false` override is the
+  `.app` icon plus the `/Applications` symlink sit centred on their slots with
+  each icon label legible on the light gradient in both Light and Dark Mode.
+  The `CI=false` override is the
   only way to get
   the background on a CI-built `.dmg`, and it re-enables create-dmg's Finder
   AppleScript: GitHub-hosted macOS runners normally do have an Aqua session,
@@ -609,8 +626,8 @@ On Windows, if SmartScreen blocks the installer: **More info → Run anyway**.
   integrator (e.g. appimage-launcher); without one, only launching via the
   AppImage file itself is guaranteed.
 - Reusable-workflow artifact sharing: `build.yml` runs as part of the caller's
-  run, so `actions/download-artifact` in `release.yml` is expected to see all
-  six artifacts via its default `run-id`. This has not been exercised on a real
-  run here; if the artifacts were ever not visible, the fallback is to add an
-  explicit `run-id: ${{ github.run_id }}`, which is the same value the action
-  already defaults to for a same-repo `workflow_call`.
+  run, so `actions/download-artifact` in `release.yml` sees all six matrix
+  artifacts via its default `run-id`; v1.1.0 exercised this path and published
+  all expected assets. If artifacts were ever not visible, the fallback is to
+  add an explicit `run-id: ${{ github.run_id }}`, which is the same value the
+  action already defaults to for a same-repo `workflow_call`.
