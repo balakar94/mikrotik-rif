@@ -9,7 +9,7 @@
     clippy::cast_sign_loss
 )]
 
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, Align, Color32, Layout, RichText};
 use fluent_bundle::FluentArgs;
 
 use crate::app::Viewer;
@@ -19,7 +19,7 @@ use crate::i18n;
 use crate::theme::Palette;
 use crate::update;
 
-use super::UpdateAction;
+use super::{ActionStyle, UpdateAction, action_button, card, toggle_switch};
 
 /// Repository changelog, embedded at compile time so the Updates tab can
 /// show recent changes without another network round-trip.
@@ -27,6 +27,10 @@ const CHANGELOG_MD: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/CH
 
 impl Viewer {
     /// Version, build hash and the update check.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the card stack reads top to bottom as one layout"
+    )]
     pub(super) fn updates_tab(
         &mut self,
         ui: &mut egui::Ui,
@@ -45,69 +49,125 @@ impl Viewer {
         let build_tooltip = self.i18n.render("update-build-tooltip", &tooltip_args);
         let auto_label = self.i18n.text("update-auto");
         let check_label = self.i18n.text("update-check");
-        let checking_label = self.i18n.text("update-checking");
-
-        ui.add_space(10.0);
-        ui.label(RichText::new(&version_label).strong().color(palette.text));
-        ui.label(
-            RichText::new(&build_label)
-                .monospace()
-                .size(12.0)
-                .color(palette.muted),
-        )
-        .on_hover_text(build_tooltip);
-
-        ui.add_space(10.0);
-        ui.checkbox(&mut self.updater.auto, &auto_label);
-        ui.label(
-            RichText::new(self.i18n.text("update-privacy"))
-                .size(11.5)
-                .color(palette.muted),
-        );
-
+        let retry_label = self.i18n.text("update-retry");
+        let changelog_label = self.i18n.text("update-changelog");
+        let changelog_hint = self.i18n.text("update-changelog-hint");
+        let open_label = self.i18n.text("button-open");
+        let privacy_label = self.i18n.text("update-privacy");
         let checking = self.updater.is_checking();
         let downloading = self.updater.is_downloading();
+        let error_only = !checking
+            && !downloading
+            && self.updater.ready.is_none()
+            && self.updater.error.is_some();
+        let (footer_label, footer_style) = if error_only {
+            (&retry_label, ActionStyle::Primary)
+        } else {
+            (&check_label, ActionStyle::Secondary)
+        };
         let mut action = None;
 
-        ui.add_space(10.0);
-        ui.horizontal(|ui| {
-            if ui
-                .add_enabled(
-                    !checking && !downloading,
-                    egui::Button::new(check_label.as_str()),
-                )
-                .clicked()
-            {
-                action = Some(UpdateAction::Check);
-            }
-            if checking {
-                ui.spinner();
+        ui.add_space(2.0);
+        card(ui, palette, |ui| {
+            ui.vertical(|ui| {
                 ui.label(
-                    RichText::new(checking_label.as_str())
+                    RichText::new(&version_label)
+                        .size(16.0)
+                        .strong()
+                        .color(palette.text),
+                );
+                ui.add_space(2.0);
+                ui.label(
+                    RichText::new(&build_label)
+                        .monospace()
                         .size(12.0)
                         .color(palette.muted),
-                );
-            }
+                )
+                .on_hover_text(build_tooltip);
+            });
+            ui.add_space(12.0);
+            let outer_width = ui.available_width();
+            egui::Frame::NONE
+                .fill(palette.window)
+                .stroke(egui::Stroke::new(1.0, palette.card_hover))
+                .corner_radius(10.0)
+                .inner_margin(egui::Margin::symmetric(12, 10))
+                .show(ui, |ui| {
+                    ui.set_width((outer_width - 24.0).max(120.0));
+                    let status_action = self.update_status(ui, palette);
+                    if action.is_none() {
+                        action = status_action;
+                    }
+                });
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                if !checking && let Some(last) = self.updater.last_check {
+                    let when = relative_time(&self.i18n, last, update::now_unix());
+                    let mut args = FluentArgs::new();
+                    args.set("when", when);
+                    ui.label(
+                        RichText::new(self.i18n.render("update-last-checked", &args))
+                            .size(11.5)
+                            .color(palette.muted),
+                    );
+                }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if action_button(
+                        ui,
+                        palette,
+                        footer_label,
+                        footer_style,
+                        !checking && !downloading,
+                    ) {
+                        action = Some(UpdateAction::Check);
+                    }
+                });
+            });
         });
 
-        ui.add_space(10.0);
-        if action.is_none() {
-            action = self.update_status(ui, palette);
-        }
-
-        self.changelog_button(ui, ctx);
-
-        if !checking && let Some(last) = self.updater.last_check {
-            let when = relative_time(&self.i18n, last, update::now_unix());
-            let mut args = FluentArgs::new();
-            args.set("when", when);
-            ui.add_space(8.0);
+        ui.add_space(12.0);
+        card(ui, palette, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(&auto_label)
+                        .size(14.5)
+                        .strong()
+                        .color(palette.text),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    toggle_switch(ui, palette, &mut self.updater.auto, &auto_label);
+                });
+            });
+            ui.add_space(4.0);
             ui.label(
-                RichText::new(self.i18n.render("update-last-checked", &args))
+                RichText::new(&privacy_label)
                     .size(11.5)
                     .color(palette.muted),
             );
-        }
+        });
+
+        ui.add_space(12.0);
+        card(ui, palette, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(&changelog_label)
+                        .size(14.5)
+                        .strong()
+                        .color(palette.text),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if action_button(ui, palette, &open_label, ActionStyle::Secondary, true) {
+                        toggle_changelog_window(ctx);
+                    }
+                });
+            });
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(&changelog_hint)
+                    .size(11.5)
+                    .color(palette.muted),
+            );
+        });
 
         match action {
             Some(UpdateAction::Check) => self.start_check(true),
@@ -128,14 +188,17 @@ impl Viewer {
 
     /// The status body of the Updates tab and any action its buttons ask for.
     ///
-    /// One state is shown at a time, in priority order: an in-flight download,
-    /// a verified installer, an error, an offered release, "up to date", or
-    /// "never checked".
+    /// One state is shown at a time, in priority order: checking, an in-flight
+    /// download, a verified installer, an error, an offered release, "up to
+    /// date", or "never checked".
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive state match keeps every updater copy in one place"
+    )]
     fn update_status(&self, ui: &mut egui::Ui, palette: &Palette) -> Option<UpdateAction> {
         let downloading_label = self.i18n.text("update-downloading");
         let up_to_date_label = self.i18n.text("update-up-to-date");
         let never_checked_label = self.i18n.text("update-never-checked");
-        let retry_label = self.i18n.text("update-retry");
         let open_page_label = self.i18n.text("update-open-page");
         let ready_label = self.i18n.text("update-ready");
         let verified_label = self.i18n.text("update-verified");
@@ -144,7 +207,16 @@ impl Viewer {
         let install_label = self.install_label();
         let mut action = None;
 
-        if let Some((done, total)) = self.updater.progress {
+        if self.updater.is_checking() {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(
+                    RichText::new(self.i18n.text("update-checking"))
+                        .size(13.5)
+                        .color(palette.muted),
+                );
+            });
+        } else if let Some((done, total)) = self.updater.progress {
             download_progress(ui, palette, done, total, &downloading_label);
         } else if let Some((path, _digest)) = &self.updater.ready {
             let name = path.file_name().map_or_else(
@@ -153,9 +225,11 @@ impl Viewer {
             );
             ui.label(
                 RichText::new(ready_label.as_str())
+                    .size(15.0)
                     .strong()
                     .color(palette.text),
             );
+            ui.add_space(4.0);
             ui.label(RichText::new(name).size(12.0).color(palette.muted));
             ui.label(
                 RichText::new(verified_label.as_str())
@@ -164,55 +238,41 @@ impl Viewer {
             );
             if let Some(reason) = &self.updater.error {
                 ui.add_space(4.0);
-                ui.label(RichText::new(reason.as_str()).color(palette.danger));
+                ui.add(
+                    egui::Label::new(RichText::new(reason.as_str()).color(palette.danger)).wrap(),
+                );
             }
-            ui.add_space(6.0);
-            if ui
-                .add(
-                    egui::Button::new(
-                        RichText::new(install_label.as_str()).color(palette.on_accent),
-                    )
-                    .fill(palette.accent),
-                )
-                .clicked()
-            {
+            ui.add_space(10.0);
+            if action_button(ui, palette, &install_label, ActionStyle::Primary, true) {
                 action = Some(UpdateAction::Launch);
             }
         } else if let Some(reason) = &self.updater.error {
-            ui.label(RichText::new(reason.as_str()).color(palette.danger));
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                if ui.button(retry_label.as_str()).clicked() {
-                    action = Some(UpdateAction::Check);
-                }
-                if ui.button(open_page_label.as_str()).clicked() {
-                    action = Some(UpdateAction::OpenPage);
-                }
-            });
+            ui.add(egui::Label::new(RichText::new(reason.as_str()).color(palette.danger)).wrap());
+            ui.add_space(10.0);
+            if action_button(ui, palette, &open_page_label, ActionStyle::Secondary, true) {
+                action = Some(UpdateAction::OpenPage);
+            }
         } else if let Some(release) = &self.updater.release {
             let mut release_args = FluentArgs::new();
             release_args.set("version", release.tag.as_str());
             let headline = self.i18n.render("update-available", &release_args);
-            ui.label(RichText::new(headline).strong().color(palette.text));
-            ui.add_space(6.0);
+            ui.label(
+                RichText::new(headline)
+                    .size(15.0)
+                    .strong()
+                    .color(palette.text),
+            );
+            ui.add_space(10.0);
             ui.horizontal(|ui| {
-                if ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new(install_label.as_str()).color(palette.on_accent),
-                        )
-                        .fill(palette.accent),
-                    )
-                    .clicked()
-                {
+                if action_button(ui, palette, &install_label, ActionStyle::Primary, true) {
                     action = Some(UpdateAction::Install);
                 }
-                if ui.button(skip_label.as_str()).clicked() {
+                if action_button(ui, palette, &skip_label, ActionStyle::Secondary, true) {
                     action = Some(UpdateAction::Skip);
                 }
             });
             if cfg!(target_os = "macos") {
-                ui.add_space(4.0);
+                ui.add_space(6.0);
                 ui.label(
                     RichText::new(macos_hint.as_str())
                         .size(12.0)
@@ -220,25 +280,26 @@ impl Viewer {
                 );
             }
         } else if self.updater.up_to_date == Some(true) {
-            ui.label(RichText::new(up_to_date_label.as_str()).color(palette.muted));
+            ui.horizontal(|ui| {
+                status_dot(ui, palette.accent);
+                ui.label(
+                    RichText::new(up_to_date_label.as_str())
+                        .size(13.5)
+                        .strong()
+                        .color(palette.text),
+                );
+            });
         } else if self.updater.last_check.is_none() {
-            ui.label(RichText::new(never_checked_label.as_str()).color(palette.muted));
-        }
-        action
-    }
-
-    /// Button opening the standalone changelog window below.
-    fn changelog_button(&self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if ui
-            .button(self.i18n.text("update-changelog").as_str())
-            .clicked()
-        {
-            let id = egui::Id::unique("changelog-window");
-            ctx.memory_mut(|memory| {
-                let open = memory.data.get_temp::<bool>(id).unwrap_or(false);
-                memory.data.insert_temp(id, !open);
+            ui.horizontal(|ui| {
+                status_dot(ui, palette.muted);
+                ui.label(
+                    RichText::new(never_checked_label.as_str())
+                        .size(13.5)
+                        .color(palette.muted),
+                );
             });
         }
+        action
     }
 
     /// Bundled changelog ("What's new") in its own window, newest first.
@@ -298,12 +359,28 @@ fn download_progress(
         Some(total) => format!("{} / {}", human_size_u64(done), human_size_u64(total)),
         None => human_size_u64(done),
     };
-    ui.label(RichText::new(label).color(palette.text));
+    ui.label(RichText::new(label).size(13.5).strong().color(palette.text));
+    ui.add_space(8.0);
     ui.add(
         egui::ProgressBar::new(fraction)
             .text(detail)
-            .desired_width(260.0),
+            .desired_width(ui.available_width()),
     );
+}
+
+/// A small status dot used for quiet state rows such as "up to date".
+fn status_dot(ui: &mut egui::Ui, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(10.0, 16.0), egui::Sense::hover());
+    ui.painter().circle_filled(rect.center(), 3.5, color);
+}
+
+/// Open, close or refocus the bundled changelog window.
+fn toggle_changelog_window(ctx: &egui::Context) {
+    let id = egui::Id::unique("changelog-window");
+    ctx.memory_mut(|memory| {
+        let open = memory.data.get_temp::<bool>(id).unwrap_or(false);
+        memory.data.insert_temp(id, !open);
+    });
 }
 
 /// Human, timezone-free age of `then` (Unix seconds) relative to `now`.

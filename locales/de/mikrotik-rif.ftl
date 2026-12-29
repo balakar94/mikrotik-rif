@@ -123,6 +123,7 @@ update-open-page = Release-Seite öffnen
 update-never-checked = Noch nicht geprüft
 update-last-checked = Zuletzt geprüft { $when }
 update-changelog = Neuigkeiten
+update-changelog-hint = Versionshinweise zu jeder Version
 time-just-now = gerade eben
 time-minutes-ago = vor { $count } Min.
 time-hours-ago = vor { $count } Std.

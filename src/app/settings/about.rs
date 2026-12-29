@@ -16,6 +16,8 @@ use crate::build_info;
 use crate::theme::Palette;
 use crate::update;
 
+use super::card;
+
 impl Viewer {
     /// Version, copyright, repository link and credits.
     pub(super) fn about_tab(&mut self, ui: &mut egui::Ui, palette: &Palette, ctx: &egui::Context) {
@@ -30,44 +32,68 @@ impl Viewer {
         let credits_body = self.i18n.text("about-credits-body");
         let trademark = self.i18n.text("about-trademark");
 
-        ui.add_space(10.0);
-        // The product name is a constant, not a string to look up per frame.
-        ui.label(
-            RichText::new(crate::parser::PRODUCT_NAME)
-                .size(16.0)
-                .strong()
-                .color(palette.text),
-        );
-        ui.label(RichText::new(&version_label).color(palette.muted));
-        ui.label(RichText::new(copyright).color(palette.muted));
-        ui.label(RichText::new(license).color(palette.muted));
+        ui.add_space(2.0);
+        card(ui, palette, |ui| {
+            // The product name is a constant, not a string to look up per frame.
+            ui.label(
+                RichText::new(crate::parser::PRODUCT_NAME)
+                    .size(18.0)
+                    .strong()
+                    .color(palette.text),
+            );
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(&version_label)
+                    .size(12.5)
+                    .color(palette.muted),
+            );
+            ui.label(RichText::new(copyright).size(12.5).color(palette.muted));
+            ui.add_space(6.0);
+            ui.label(RichText::new(license).size(12.5).color(palette.muted));
+        });
 
         ui.add_space(12.0);
-        let texture = self.github_texture(ctx);
-        let image = egui::Image::from_texture(egui::load::SizedTexture::from_handle(&texture))
-            .fit_to_exact_size(egui::vec2(16.0, 16.0))
-            .tint(palette.accent);
-        ui.horizontal(|ui| {
-            ui.add(image);
+        card(ui, palette, |ui| {
+            let texture = self.github_texture(ctx);
+            let image = egui::Image::from_texture(egui::load::SizedTexture::from_handle(&texture))
+                .fit_to_exact_size(egui::vec2(16.0, 16.0))
+                .tint(palette.accent);
+            ui.horizontal(|ui| {
+                ui.add(image);
+                ui.add_space(2.0);
+                if ui
+                    .link(RichText::new(&repo_label).size(13.0).color(palette.accent))
+                    .clicked()
+                {
+                    ctx.open_url(egui::OpenUrl::new_tab(update::repository_url()));
+                }
+            });
+            ui.add_space(6.0);
             if ui
-                .link(RichText::new(&repo_label).color(palette.accent))
+                .link(RichText::new(license_link).size(13.0).color(palette.accent))
                 .clicked()
             {
-                ctx.open_url(egui::OpenUrl::new_tab(update::repository_url()));
+                ctx.open_url(egui::OpenUrl::new_tab(update::license_url()));
             }
         });
-        if ui.link(license_link).clicked() {
-            ctx.open_url(egui::OpenUrl::new_tab(update::license_url()));
-        }
 
-        ui.add_space(14.0);
-        ui.separator();
-        ui.add_space(8.0);
-        ui.label(RichText::new(&credits_heading).strong().color(palette.text));
-        ui.label(RichText::new(credits_body).size(12.0).color(palette.muted));
+        ui.add_space(12.0);
+        card(ui, palette, |ui| {
+            ui.label(
+                RichText::new(&credits_heading)
+                    .size(14.5)
+                    .strong()
+                    .color(palette.text),
+            );
+            ui.add_space(6.0);
+            ui.add(
+                egui::Label::new(RichText::new(credits_body).size(12.0).color(palette.muted))
+                    .wrap(),
+            );
+        });
 
-        ui.add_space(14.0);
-        ui.label(RichText::new(trademark).size(11.5).color(palette.muted));
+        ui.add_space(12.0);
+        ui.add(egui::Label::new(RichText::new(trademark).size(11.5).color(palette.muted)).wrap());
     }
 
     /// Upload the bundled GitHub mark once, returning the cached texture.

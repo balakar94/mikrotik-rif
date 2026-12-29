@@ -38,6 +38,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   thread instead of walking the whole module on the interface thread on every
   keystroke; stale results are discarded by request sequence, and the find bar
   shows a localized “Searching…” state while a scan is pending.
+- Settings: redesigned the modal with a wider sidebar-and-content layout and
+  grouped cards. General uses a segmented theme picker and a full-width
+  language selector; About groups identity, links and credits. Updates now
+  has a dedicated version/status card with a recessed status panel, consistent
+  primary/secondary actions, a footer with last-checked and check/retry
+  controls, a visual automatic-updates switch and a “What's new” card.
 - CI: added the weekly `.github/workflows/advisories.yml` run of `cargo deny
   check advisories licenses sources`, with a failure notification that opens
   or comments on one tracking issue; the packaging workflow now runs a
