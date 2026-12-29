@@ -38,6 +38,8 @@ pub struct Palette {
     pub card: Color32,
     /// Cards under the pointer.
     pub card_hover: Color32,
+    /// Subtle inset panels inside cards (never as dark as the window).
+    pub surface: Color32,
     /// Primary accent.
     pub accent: Color32,
     /// Resting accent outline.
@@ -65,6 +67,7 @@ const DARK: Palette = Palette {
     bg_bottom: Color32::from_rgb(0x08, 0x0B, 0x10),
     card: Color32::from_rgb(0x15, 0x20, 0x2A),
     card_hover: Color32::from_rgb(0x1E, 0x2C, 0x39),
+    surface: Color32::from_rgb(0x11, 0x1B, 0x26),
     accent: Color32::from_rgb(0x3B, 0xBD, 0xF8),
     accent_dim: Color32::from_rgb(0x21, 0x60, 0x80),
     on_accent: Color32::from_rgb(0x05, 0x10, 0x18),
@@ -83,6 +86,7 @@ const LIGHT: Palette = Palette {
     bg_bottom: Color32::from_rgb(0xF7, 0xFA, 0xFD),
     card: Color32::from_rgb(0xE9, 0xF0, 0xF7),
     card_hover: Color32::from_rgb(0xDB, 0xE6, 0xF1),
+    surface: Color32::from_rgb(0xF5, 0xF9, 0xFC),
     accent: Color32::from_rgb(0x0B, 0x6F, 0xB0),
     accent_dim: Color32::from_rgb(0x6C, 0xA4, 0xC8),
     on_accent: Color32::from_rgb(0xFF, 0xFF, 0xFF),

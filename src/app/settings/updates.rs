@@ -88,7 +88,7 @@ impl Viewer {
             ui.add_space(12.0);
             let outer_width = ui.available_width();
             egui::Frame::NONE
-                .fill(palette.window)
+                .fill(palette.surface)
                 .stroke(egui::Stroke::new(1.0, palette.card_hover))
                 .corner_radius(10.0)
                 .inner_margin(egui::Margin::symmetric(12, 10))

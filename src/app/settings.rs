@@ -55,6 +55,14 @@ enum ActionStyle {
     Secondary,
 }
 
+/// A subtle themed separator instead of egui's default high-contrast line.
+fn separator(ui: &mut egui::Ui, palette: &Palette) {
+    let previous = ui.visuals().widgets.noninteractive.bg_stroke;
+    ui.visuals_mut().widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, palette.card_hover);
+    ui.separator();
+    ui.visuals_mut().widgets.noninteractive.bg_stroke = previous;
+}
+
 /// A full-width rounded settings card.
 ///
 /// Cards group related controls behind one surface so the settings modal reads
@@ -442,7 +450,7 @@ impl Viewer {
                     });
                 });
                 ui.add_space(8.0);
-                ui.separator();
+                separator(ui, &palette);
                 ui.add_space(12.0);
 
                 let mut active_nav: Option<egui::Response> = None;
@@ -482,7 +490,7 @@ impl Viewer {
                         },
                     );
                     ui.add_space(12.0);
-                    ui.separator();
+                    separator(ui, &palette);
                     ui.add_space(16.0);
                     ui.allocate_ui_with_layout(
                         egui::vec2(content_width, body_height),
