@@ -18,10 +18,10 @@ cargo about generate about.hbs --output-file THIRD-PARTY-NOTICES.md --fail --fro
 
 ## Overview
 
-- Apache License 2.0 — 371 crate(s)
+- Apache License 2.0 — 372 crate(s)
 - MIT License — 108 crate(s)
+- Unicode License v3 — 20 crate(s)
 - ISC License — 19 crate(s)
-- Unicode License v3 — 19 crate(s)
 - BSD 3-Clause "New" or "Revised" License — 3 crate(s)
 - zlib License — 3 crate(s)
 - Boost Software License 1.0 — 2 crate(s)
@@ -39,7 +39,7 @@ copyright headers in `text`; they are merged here into a single section per
 SPDX identifier with one aggregated `used_by` list, and every distinct text
 found for that identifier is reproduced below.
 
-### Apache License 2.0 — 371 crate(s)
+### Apache License 2.0 — 372 crate(s)
 
 Used by:
 
@@ -51,7 +51,7 @@ Used by:
 - `polycool 0.4.0` — https://github.com/linebender/kurbo
 - `raw-window-metal 1.1.0` — https://github.com/rust-windowing/raw-window-metal
 - `static_assertions 1.1.0` — https://github.com/nvzqz/static-assertions-rs
-- `ureq-proto 0.6.5` — https://github.com/algesten/ureq-proto
+- `ureq-proto 0.7.3` — https://github.com/algesten/ureq-proto
 - `utf8_iter 1.0.4` — https://github.com/hsivonen/utf8_iter
 - `x11rb-protocol 0.13.2` — https://github.com/psychon/x11rb
 - `x11rb 0.13.2` — https://github.com/psychon/x11rb
@@ -99,7 +99,7 @@ Used by:
 - `self_cell 1.3.0` — https://github.com/Voultapher/self_cell
 - `sys-locale 0.3.2` — https://github.com/1Password/sys-locale
 - `unarray 0.1.4` — https://github.com/cameron1024/unarray
-- `ureq 3.5.0` — https://github.com/algesten/ureq
+- `ureq 3.6.1` — https://github.com/algesten/ureq
 - `zune-core 0.5.3` — https://github.com/etemesi254/zune-image
 - `zune-jpeg 0.5.15` — https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg
 - `fluent-bundle 0.16.0` — https://github.com/projectfluent/fluent-rs
@@ -182,7 +182,7 @@ Used by:
 - `fixedbitset 0.5.7` — https://github.com/petgraph/fixedbitset
 - `flate2 1.1.10` — https://github.com/rust-lang/flate2-rs
 - `fnv 1.0.7` — https://github.com/servo/rust-fnv
-- `fontique 0.11.1` — https://github.com/linebender/parley
+- `fontique 0.13.0` — https://github.com/linebender/parley
 - `form_urlencoded 1.2.3` — https://github.com/servo/rust-url
 - `futures-lite 2.6.1` — https://github.com/smol-rs/futures-lite
 - `gethostname 1.1.0` — https://codeberg.org/swsnr/gethostname.rs.git
@@ -202,7 +202,7 @@ Used by:
 - `linux-raw-sys 0.12.1` — https://github.com/sunfishcode/linux-raw-sys
 - `linux-raw-sys 0.4.15` — https://github.com/sunfishcode/linux-raw-sys
 - `lock_api 0.4.14` — https://github.com/Amanieu/parking_lot
-- `log 0.4.34` — https://github.com/rust-lang/log
+- `log 0.4.35` — https://github.com/rust-lang/log
 - `num-traits 0.2.19` — https://github.com/rust-num/num-traits
 - `once_cell 1.21.4` — https://github.com/matklad/once_cell
 - `ordered-stream 0.2.0` — https://github.com/danieldg/ordered-stream
@@ -217,7 +217,6 @@ Used by:
 - `plain 0.2.3` — https://github.com/randomites/plain
 - `png 0.18.1` — https://github.com/image-rs/image-png
 - `polling 3.11.0` — https://github.com/smol-rs/polling
-- `pollster 0.4.0` — https://github.com/zesterer/pollster
 - `pollster 1.0.1` — https://github.com/zesterer/pollster
 - `proptest 1.12.0` — https://github.com/proptest-rs/proptest
 - `rayon-core 1.13.0` — https://github.com/rayon-rs/rayon
@@ -227,20 +226,20 @@ Used by:
 - `regex 1.13.1` — https://github.com/rust-lang/regex
 - `renderdoc-sys 1.1.0` — https://github.com/ebkalderon/renderdoc-rs
 - `ring 0.17.14` — https://github.com/briansmith/ring
-- `ron 0.12.2` — https://github.com/ron-rs/ron
+- `ron 0.12.3` — https://github.com/ron-rs/ron
 - `roxmltree 0.21.1` — https://github.com/RazrFalcon/roxmltree
 - `rustc-hash 1.1.0` — https://github.com/rust-lang-nursery/rustc-hash
 - `rustc_version 0.4.1` — https://github.com/djc/rustc-version-rs
 - `rustix 0.38.44` — https://github.com/bytecodealliance/rustix
 - `rustix 1.1.6` — https://github.com/bytecodealliance/rustix
-- `rustls 0.23.46` — https://github.com/rustls/rustls
+- `rustls 0.23.49` — https://github.com/rustls/rustls
 - `rusty-fork 0.3.1` — https://github.com/altsysrq/rusty-fork
 - `scoped-tls 1.0.1` — https://github.com/alexcrichton/scoped-tls
 - `scopeguard 1.2.0` — https://github.com/bluss/scopeguard
 - `send_wrapper 0.6.0` — https://github.com/thk1/send_wrapper
 - `signal-hook-registry 1.4.8` — https://github.com/vorner/signal-hook
 - `simd_cesu8 1.2.0` — https://github.com/seancroach/simd_cesu8
-- `smallvec 1.16.1` — https://github.com/servo/rust-smallvec
+- `smallvec 1.16.7` — https://github.com/smallvec/smallvec
 - `smol_str 0.2.2` — https://github.com/rust-analyzer/smol_str
 - `stable_deref_trait 1.2.1` — https://github.com/storyyeller/stable_deref_trait
 - `tempfile 3.27.0` — https://github.com/Stebalien/tempfile
@@ -248,7 +247,7 @@ Used by:
 - `ttf-parser 0.25.1` — https://github.com/harfbuzz/ttf-parser
 - `unic-langid-impl 0.9.6` — https://github.com/zbraniecki/unic-locale
 - `unic-langid 0.9.6` — https://github.com/zbraniecki/unic-locale
-- `unicode-properties 0.1.4` — https://github.com/unicode-rs/unicode-properties
+- `unicode-properties 0.1.5` — https://github.com/unicode-rs/unicode-properties
 - `unicode-segmentation 1.13.3` — https://github.com/unicode-rs/unicode-segmentation
 - `unicode-width 0.2.2` — https://github.com/unicode-rs/unicode-width
 - `url 2.5.9` — https://github.com/servo/rust-url
@@ -285,11 +284,11 @@ Used by:
 - `getrandom 0.3.4` — https://github.com/rust-random/getrandom
 - `getrandom 0.4.3` — https://github.com/rust-random/getrandom
 - `proc-macro-crate 3.5.0` — https://github.com/bkchr/proc-macro-crate
-- `unicode-script 0.5.8` — https://github.com/unicode-rs/unicode-script
+- `unicode-script 0.5.9` — https://github.com/unicode-rs/unicode-script
 - `glow 0.17.0` — https://github.com/grovesNL/glow
-- `font-types 0.12.5` — https://github.com/googlefonts/fontations
-- `read-fonts 0.41.0` — https://github.com/googlefonts/fontations
-- `skrifa 0.44.0` — https://github.com/googlefonts/fontations
+- `font-types 0.12.7` — https://github.com/googlefonts/fontations
+- `read-fonts 0.46.0` — https://github.com/googlefonts/fontations
+- `skrifa 0.49.0` — https://github.com/googlefonts/fontations
 - `enumflags2 0.7.12` — https://github.com/meithecatte/enumflags2
 - `enumflags2_derive 0.7.12` — https://github.com/meithecatte/enumflags2
 - `ash 0.38.0+1.3.281` — https://github.com/ash-rs/ash
@@ -303,38 +302,39 @@ Used by:
 - `bytemuck_derive 1.12.1` — https://github.com/Lokathor/bytemuck
 - `ab_glyph 0.2.33` — https://github.com/alexheretic/ab-glyph
 - `ab_glyph_rasterizer 0.1.10` — https://github.com/alexheretic/ab-glyph
-- `accesskit 0.25.1` — https://github.com/AccessKit/accesskit
-- `accesskit_atspi_common 0.21.0` — https://github.com/AccessKit/accesskit
-- `accesskit_consumer 0.39.1` — https://github.com/AccessKit/accesskit
-- `accesskit_ios 0.2.1` — https://github.com/AccessKit/accesskit
-- `accesskit_macos 0.27.1` — https://github.com/AccessKit/accesskit
-- `accesskit_unix 0.24.0` — https://github.com/AccessKit/accesskit
-- `accesskit_windows 0.35.1` — https://github.com/AccessKit/accesskit
-- `accesskit_winit 0.34.1` — https://github.com/AccessKit/accesskit
+- `accesskit 0.25.2` — https://github.com/AccessKit/accesskit
+- `accesskit_atspi_common 0.21.2` — https://github.com/AccessKit/accesskit
+- `accesskit_consumer 0.39.3` — https://github.com/AccessKit/accesskit
+- `accesskit_ios 0.3.0` — https://github.com/AccessKit/accesskit
+- `accesskit_macos 0.27.3` — https://github.com/AccessKit/accesskit
+- `accesskit_unix 0.24.2` — https://github.com/AccessKit/accesskit
+- `accesskit_windows 0.35.3` — https://github.com/AccessKit/accesskit
+- `accesskit_winit 0.34.3` — https://github.com/AccessKit/accesskit
 - `allocator-api2 0.2.21` — https://github.com/zakarumych/allocator-api2
 - `android-activity 0.6.1` — https://github.com/rust-mobile/android-activity
 - `android_system_properties 0.1.6` — https://github.com/nical/android_system_properties
 - `anes 0.1.6` — https://github.com/zrzka/anes-rs
-- `arboard 3.6.1` — https://github.com/1Password/arboard
+- `arboard 3.7.0` — https://github.com/1Password/arboard
 - `async-trait 0.1.92` — https://github.com/dtolnay/async-trait
 - `color 0.3.3` — https://github.com/linebender/color
 - `dispatch2 0.3.1` — https://github.com/madsmtm/objc2
 - `document-features 0.2.12` — https://github.com/slint-ui/document-features
-- `ecolor 0.37.0` — https://github.com/emilk/egui
-- `eframe 0.37.0` — https://github.com/emilk/egui/tree/main/crates/eframe
-- `egui-wgpu 0.37.0` — https://github.com/emilk/egui/tree/main/crates/egui-wgpu
-- `egui-winit 0.37.0` — https://github.com/emilk/egui/tree/main/crates/egui-winit
-- `egui 0.37.0` — https://github.com/emilk/egui
-- `egui_system_font_provider 0.37.0` — https://github.com/emilk/egui/tree/main/crates/egui_system_font_provider
-- `emath 0.37.0` — https://github.com/emilk/egui/tree/main/crates/emath
+- `ecolor 0.38.1` — https://github.com/emilk/egui
+- `eframe 0.38.1` — https://github.com/emilk/egui/tree/main/crates/eframe
+- `egui-wgpu 0.38.1` — https://github.com/emilk/egui/tree/main/crates/egui-wgpu
+- `egui-winit 0.38.1` — https://github.com/emilk/egui/tree/main/crates/egui-winit
+- `egui 0.38.1` — https://github.com/emilk/egui
+- `egui_system_font_provider 0.38.1` — https://github.com/emilk/egui/tree/main/crates/egui_system_font_provider
+- `emath 0.38.1` — https://github.com/emilk/egui/tree/main/crates/emath
 - `enumn 0.1.14` — https://github.com/dtolnay/enumn
-- `epaint 0.37.0` — https://github.com/emilk/egui/tree/main/crates/epaint
-- `epaint_default_fonts 0.37.0` — https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts
+- `epaint 0.38.1` — https://github.com/emilk/egui/tree/main/crates/epaint
+- `epaint_default_fonts 0.38.1` — https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts
 - `fdeflate 0.3.7` — https://github.com/image-rs/fdeflate
-- `fearless_simd 0.4.1` — https://github.com/linebender/fearless_simd
+- `fearless_simd 1.4.0` — https://github.com/linebender/fearless_simd
+- `fearless_simd_macros 0.1.0` — https://github.com/linebender/fearless_simd
 - `fluent-langneg 0.13.1` — https://github.com/projectfluent/fluent-langneg-rs
 - `gl_generator 0.14.0` — https://github.com/brendanzab/gl-rs/
-- `glifo 0.3.0` — https://github.com/linebender/vello
+- `glifo 0.5.0` — https://github.com/linebender/vello
 - `guillotiere 0.7.0` — https://github.com/nical/guillotiere
 - `half 2.7.1` — https://github.com/VoidStarKat/half-rs
 - `image 0.25.10` — https://github.com/image-rs/image
@@ -363,6 +363,7 @@ Used by:
 - `objc2-metal 0.3.2` — https://github.com/madsmtm/objc2
 - `objc2-quartz-core 0.3.2` — https://github.com/madsmtm/objc2
 - `objc2-ui-kit 0.3.2` — https://github.com/madsmtm/objc2
+- `objc2-uniform-type-identifiers 0.3.2` — https://github.com/madsmtm/objc2
 - `owned_ttf_parser 0.25.3` — https://github.com/alexheretic/owned-ttf-parser
 - `pin-project-internal 1.1.13` — https://github.com/taiki-e/pin-project
 - `pin-project-lite 0.2.19` — https://github.com/taiki-e/pin-project-lite
@@ -400,8 +401,8 @@ Used by:
 - `typeid 1.0.3` — https://github.com/dtolnay/typeid
 - `unicode-ident 1.0.24` — https://github.com/dtolnay/unicode-ident
 - `utf8-zero 0.8.1` — https://github.com/algesten/utf8-zero
-- `vello_common 0.2.0` — https://github.com/linebender/vello
-- `vello_cpu 0.2.0` — https://github.com/linebender/vello
+- `vello_common 0.4.0` — https://github.com/linebender/vello
+- `vello_cpu 0.4.0` — https://github.com/linebender/vello
 - `wasip2 1.0.1+wasi-0.2.4` — https://github.com/bytecodealliance/wasi-rs
 - `wgpu-core-deps-apple 30.0.1` — https://github.com/gfx-rs/wgpu
 - `wgpu-core-deps-emscripten 30.0.1` — https://github.com/gfx-rs/wgpu
@@ -8174,12 +8175,12 @@ Used by:
 - `mikrotik-rif 1.1.0` — https://github.com/balakar94/mikrotik-rif
 - `tree_magic_mini 3.2.2` — https://github.com/mbrubeck/tree_magic/
 - `tiff 0.11.3` — https://github.com/image-rs/image-tiff
-- `rfd 0.17.2` — https://github.com/PolyMeilex/rfd
+- `rfd 0.18.0` — https://github.com/PolyMeilex/rfd
 - `cfg_aliases 0.2.2` — https://github.com/katharostech/cfg_aliases
 - `android-properties 0.2.2` — https://github.com/miklelappo/android-properties
 - `xcursor 0.3.11` — https://github.com/esposm03/xcursor-rs
 - `alloca 0.4.0` — https://github.com/playXE/alloca-rs
-- `rfd 0.17.2` — https://github.com/PolyMeilex/rfd
+- `rfd 0.18.0` — https://github.com/PolyMeilex/rfd
 - `sctk-adwaita 0.10.1` — https://github.com/PolyMeilex/sctk-adwaita
 - `libredox 0.1.24` — https://gitlab.redox-os.org/redox-os/libredox.git
 - `is-docker 0.2.0` — https://github.com/TheLarkInn/is-docker
@@ -8198,7 +8199,7 @@ Used by:
 - `objc2-foundation 0.3.2` — https://github.com/madsmtm/objc2
 - `objc2-ui-kit 0.2.2` — https://github.com/madsmtm/objc2
 - `objc2 0.5.2` — https://github.com/madsmtm/objc2
-- `objc2 0.6.4` — https://github.com/madsmtm/objc2
+- `objc2 0.6.5` — https://github.com/madsmtm/objc2
 - `plotters-backend 0.3.7` — https://github.com/plotters-rs/plotters
 - `plotters-svg 0.3.7` — https://github.com/plotters-rs/plotters.git
 - `plotters 0.3.7` — https://github.com/plotters-rs/plotters
@@ -8229,7 +8230,7 @@ Used by:
 - `vswhom-sys 0.1.3` — https://github.com/nabijaczleweli/vswhom-sys.rs
 - `vswhom 0.1.0` — https://github.com/nabijaczleweli/vswhom.rs
 - `xkbcommon-dl 0.4.2` — https://github.com/rust-windowing/xkbcommon-dl
-- `harfrust 0.12.0` — https://github.com/harfbuzz/harfrust
+- `harfrust 0.15.0` — https://github.com/harfbuzz/harfrust
 - `crunchy 0.2.4` — https://github.com/eira-fransham/crunchy
 - `yeslogic-fontconfig-sys 6.0.1` — https://github.com/yeslogic/fontconfig-rs
 - `os_pipe 1.2.3` — https://github.com/oconnor663/os_pipe.rs
@@ -9692,6 +9693,176 @@ THE SOFTWARE.
 
 </details>
 
+### Unicode License v3 — 20 crate(s)
+
+Used by:
+
+- `unicode-ident 1.0.24` — https://github.com/dtolnay/unicode-ident
+- `unicode-properties 0.1.5` — https://github.com/unicode-rs/unicode-properties
+- `icu_collections 2.1.1` — https://github.com/unicode-org/icu4x
+- `icu_locale_core 2.1.1` — https://github.com/unicode-org/icu4x
+- `icu_normalizer 2.1.1` — https://github.com/unicode-org/icu4x
+- `icu_normalizer_data 2.1.1` — https://github.com/unicode-org/icu4x
+- `icu_properties 2.1.2` — https://github.com/unicode-org/icu4x
+- `icu_properties_data 2.1.2` — https://github.com/unicode-org/icu4x
+- `icu_provider 2.1.1` — https://github.com/unicode-org/icu4x
+- `litemap 0.8.3` — https://github.com/unicode-org/icu4x
+- `potential_utf 0.1.6` — https://github.com/unicode-org/icu4x
+- `tinystr 0.8.4` — https://github.com/unicode-org/icu4x
+- `writeable 0.6.4` — https://github.com/unicode-org/icu4x
+- `yoke-derive 0.8.2` — https://github.com/unicode-org/icu4x
+- `yoke 0.8.3` — https://github.com/unicode-org/icu4x
+- `zerofrom-derive 0.1.7` — https://github.com/unicode-org/icu4x
+- `zerofrom 0.1.8` — https://github.com/unicode-org/icu4x
+- `zerotrie 0.2.5` — https://github.com/unicode-org/icu4x
+- `zerovec-derive 0.11.6` — https://github.com/unicode-org/icu4x
+- `zerovec 0.11.8` — https://github.com/unicode-org/icu4x
+
+<details>
+<summary>Full licence text (SPDX: Unicode License v3)</summary>
+
+````text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2023 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+````
+
+---
+````text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+````
+
+---
+````text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2020-2024 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+—
+
+Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
+ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
+
+````
+
+---
+
+</details>
+
 ### ISC License — 19 crate(s)
 
 Used by:
@@ -10253,131 +10424,6 @@ third-party/chromium/LICENSE.
 
 </details>
 
-### Unicode License v3 — 19 crate(s)
-
-Used by:
-
-- `unicode-ident 1.0.24` — https://github.com/dtolnay/unicode-ident
-- `icu_collections 2.1.1` — https://github.com/unicode-org/icu4x
-- `icu_locale_core 2.1.1` — https://github.com/unicode-org/icu4x
-- `icu_normalizer 2.1.1` — https://github.com/unicode-org/icu4x
-- `icu_normalizer_data 2.1.1` — https://github.com/unicode-org/icu4x
-- `icu_properties 2.1.2` — https://github.com/unicode-org/icu4x
-- `icu_properties_data 2.1.2` — https://github.com/unicode-org/icu4x
-- `icu_provider 2.1.1` — https://github.com/unicode-org/icu4x
-- `litemap 0.8.3` — https://github.com/unicode-org/icu4x
-- `potential_utf 0.1.6` — https://github.com/unicode-org/icu4x
-- `tinystr 0.8.4` — https://github.com/unicode-org/icu4x
-- `writeable 0.6.4` — https://github.com/unicode-org/icu4x
-- `yoke-derive 0.8.2` — https://github.com/unicode-org/icu4x
-- `yoke 0.8.3` — https://github.com/unicode-org/icu4x
-- `zerofrom-derive 0.1.7` — https://github.com/unicode-org/icu4x
-- `zerofrom 0.1.8` — https://github.com/unicode-org/icu4x
-- `zerotrie 0.2.5` — https://github.com/unicode-org/icu4x
-- `zerovec-derive 0.11.6` — https://github.com/unicode-org/icu4x
-- `zerovec 0.11.8` — https://github.com/unicode-org/icu4x
-
-<details>
-<summary>Full licence text (SPDX: Unicode License v3)</summary>
-
-````text
-UNICODE LICENSE V3
-
-COPYRIGHT AND PERMISSION NOTICE
-
-Copyright © 1991-2023 Unicode, Inc.
-
-NOTICE TO USER: Carefully read the following legal agreement. BY
-DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
-SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
-TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
-DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of data files and any associated documentation (the "Data Files") or
-software and any associated documentation (the "Software") to deal in the
-Data Files or Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, and/or sell
-copies of the Data Files or Software, and to permit persons to whom the
-Data Files or Software are furnished to do so, provided that either (a)
-this copyright and permission notice appear with all copies of the Data
-Files or Software, or (b) this copyright and permission notice appear in
-associated Documentation.
-
-THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
-KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
-THIRD PARTY RIGHTS.
-
-IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
-BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
-OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
-WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
-ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
-FILES OR SOFTWARE.
-
-Except as contained in this notice, the name of a copyright holder shall
-not be used in advertising or otherwise to promote the sale, use or other
-dealings in these Data Files or Software without prior written
-authorization of the copyright holder.
-
-````
-
----
-````text
-UNICODE LICENSE V3
-
-COPYRIGHT AND PERMISSION NOTICE
-
-Copyright © 2020-2024 Unicode, Inc.
-
-NOTICE TO USER: Carefully read the following legal agreement. BY
-DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
-SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
-TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
-DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of data files and any associated documentation (the "Data Files") or
-software and any associated documentation (the "Software") to deal in the
-Data Files or Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, and/or sell
-copies of the Data Files or Software, and to permit persons to whom the
-Data Files or Software are furnished to do so, provided that either (a)
-this copyright and permission notice appear with all copies of the Data
-Files or Software, or (b) this copyright and permission notice appear in
-associated Documentation.
-
-THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
-KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
-THIRD PARTY RIGHTS.
-
-IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
-BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
-OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
-WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
-ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
-FILES OR SOFTWARE.
-
-Except as contained in this notice, the name of a copyright holder shall
-not be used in advertising or otherwise to promote the sale, use or other
-dealings in these Data Files or Software without prior written
-authorization of the copyright holder.
-
-SPDX-License-Identifier: Unicode-3.0
-
-—
-
-Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
-ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
-
-````
-
----
-
-</details>
-
 ### BSD 3-Clause "New" or "Revised" License — 3 crate(s)
 
 Used by:
@@ -10729,7 +10775,7 @@ insights.
 
 Used by:
 
-- `epaint_default_fonts 0.37.0` — https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts
+- `epaint_default_fonts 0.38.1` — https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts
 
 <details>
 <summary>Full licence text (SPDX: SIL Open Font License 1.1)</summary>
@@ -10838,7 +10884,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Used by:
 
-- `epaint_default_fonts 0.37.0` — https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts
+- `epaint_default_fonts 0.38.1` — https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts
 
 <details>
 <summary>Full licence text (SPDX: Ubuntu Font Licence v1.0)</summary>

@@ -6,6 +6,7 @@
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
@@ -102,10 +103,22 @@ pub struct UreqTransport {
 impl UreqTransport {
     /// Transport with the given per-request timeout.
     #[must_use]
+    #[allow(
+        deprecated,
+        reason = "ring is the pure-Rust provider; aws-lc-rs adds a C/CMake/NASM build and update metadata is SHA-256 verified independently"
+    )]
     pub fn new(timeout: Duration) -> Self {
+        // ureq 3.6 leaves the rustls provider to the caller when built with
+        // `rustls-no-provider`. Pinning `ring` here keeps the build pure Rust
+        // (no CMake/NASM toolchain for aws-lc-rs) and matches the dependency's
+        // enabled `ring` feature.
+        let tls = ureq::tls::TlsConfig::builder()
+            .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .build();
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(timeout))
             .max_redirects(0)
+            .tls_config(tls)
             .build()
             .into();
         Self { agent }
