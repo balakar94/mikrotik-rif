@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-29
+
+### Fixed
+
+- Release: the Linux x64 AppImage packaging failed because `cargo-packager`
+  0.11.8 writes `AppRun-*` with mode `0764` and the current `appimagetool`
+  requires at least `0755`. The build now pre-seeds the packager cache with a
+  `0755` AppRun. The `v1.2.0` tag build failed before creating a release, so
+  `v1.2.1` is the first published 1.2 release.
+
 ## [1.2.0] - 2026-12-29
 
 ### Security
