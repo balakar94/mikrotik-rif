@@ -103,20 +103,97 @@ fn trim_ascii(mut line: &[u8]) -> &[u8] {
     line
 }
 
+/// Tracks scanned bytes so cancellation is polled at every
+/// [`CANCEL_CHECK_BYTES`] of input, including inside a single long line.
+struct ScanCancellation<'a> {
+    cancel: &'a Cancel,
+    scanned: usize,
+    next_check: usize,
+}
+
+impl<'a> ScanCancellation<'a> {
+    fn new(cancel: &'a Cancel) -> Self {
+        Self {
+            cancel,
+            scanned: 0,
+            next_check: CANCEL_CHECK_BYTES,
+        }
+    }
+
+    /// Account for `bytes` more scanned input, checking the token at every
+    /// crossed checkpoint.
+    fn advance(&mut self, bytes: usize) -> Result<(), RifError> {
+        self.scanned = self.scanned.saturating_add(bytes);
+        while self.scanned >= self.next_check {
+            self.next_check = self.next_check.saturating_add(CANCEL_CHECK_BYTES);
+            if self.cancel.is_cancelled() {
+                return Err(RifError::Cancelled);
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Return the line starting at `cursor` and the offset of its terminating `\n`.
 ///
 /// The returned line never includes the newline or a trailing carriage return.
-#[inline]
-fn read_line(source: &[u8], cursor: usize) -> (&[u8], usize) {
-    let end = source[cursor..]
-        .iter()
-        .position(|&byte| byte == b'\n')
-        .map_or(source.len(), |offset| cursor + offset);
-    let mut line = &source[cursor..end];
+/// Only bytes up to the largest valid line envelope are inspected: when no
+/// newline appears within `max_line_bytes` plus an optional `\r` and `\n`, the
+/// line is rejected as [`RifError::LineTooLong`] without walking the rest of
+/// the input. Scanning proceeds in [`CANCEL_CHECK_BYTES`] chunks through
+/// `scanned`, so cancellation is observed inside a single long line too.
+fn read_line<'a>(
+    source: &'a [u8],
+    cursor: usize,
+    max_line_bytes: usize,
+    scanned: &mut ScanCancellation<'_>,
+) -> Result<(&'a [u8], usize), RifError> {
+    // A valid line holds at most `max_line_bytes` content plus an optional
+    // trailing `\r` and the `\n` terminator.
+    let envelope_end = cursor
+        .saturating_add(max_line_bytes)
+        .saturating_add(2)
+        .min(source.len());
+    let mut position = cursor;
+    let mut newline = None;
+    while position < envelope_end {
+        let chunk_end = position
+            .saturating_add(CANCEL_CHECK_BYTES)
+            .min(envelope_end);
+        if let Some(offset) = source[position..chunk_end]
+            .iter()
+            .position(|&byte| byte == b'\n')
+        {
+            let newline_offset = position + offset;
+            scanned.advance(newline_offset - position + 1)?;
+            newline = Some(newline_offset);
+            break;
+        }
+        scanned.advance(chunk_end - position)?;
+        position = chunk_end;
+    }
+    let (mut line, end) = match newline {
+        Some(end) => (&source[cursor..end], end),
+        // No newline inside the full valid envelope: the line is over budget,
+        // so fail without reading its remaining possibly huge tail.
+        None if envelope_end < source.len() => {
+            return Err(RifError::LineTooLong {
+                offset: cursor,
+                limit: max_line_bytes,
+            });
+        }
+        None => (&source[cursor..source.len()], source.len()),
+    };
     if line.last() == Some(&b'\r') {
         line = &line[..line.len() - 1];
     }
-    (line, end)
+    if line.len() > max_line_bytes {
+        return Err(RifError::LineTooLong {
+            offset: cursor,
+            limit: max_line_bytes,
+        });
+    }
+    Ok((line, end))
 }
 
 /// Walk the container and record every part body.
@@ -145,9 +222,9 @@ pub fn locate_parts(
 ///
 /// The token is checked once per input line and additionally every
 /// [`CANCEL_CHECK_BYTES`] of scanned bytes, so a scan of a very large capture
-/// can be abandoned between lines — or between megabyte checkpoints inside a
-/// run of very long lines. Cancellation aborts with
-/// [`RifError::Cancelled`] rather than producing a partial span list.
+/// can be abandoned between lines — or between megabyte checkpoints within a
+/// single long line. Cancellation aborts with [`RifError::Cancelled`] rather
+/// than producing a partial span list.
 ///
 /// # Errors
 ///
@@ -184,10 +261,7 @@ pub fn scan_cancellable(
     let mut open: Option<usize> = None;
     let mut last_close_line_end: Option<usize> = None;
     let mut notes_seen = 0usize;
-    // Bytes scanned since the start, plus the next ~1 MiB boundary at which
-    // the token is re-checked on top of the per-line check above.
-    let mut scanned_bytes = 0usize;
-    let mut next_byte_check = CANCEL_CHECK_BYTES;
+    let mut cancellation = ScanCancellation::new(cancel);
     // `notes` may be reused across calls; only entries appended from here on
     // were produced (and counted) by this scan.
     let notes_at_start = notes.len();
@@ -196,13 +270,7 @@ pub fn scan_cancellable(
         if cancel.is_cancelled() {
             return Err(RifError::Cancelled);
         }
-        let (line, line_end) = read_line(source, cursor);
-        if line.len() > limits.max_line_bytes {
-            return Err(RifError::LineTooLong {
-                offset: cursor,
-                limit: limits.max_line_bytes,
-            });
-        }
+        let (line, line_end) = read_line(source, cursor, limits.max_line_bytes, &mut cancellation)?;
 
         let content = trim_ascii(line);
         if content == OPEN_MARKER {
@@ -239,18 +307,6 @@ pub fn scan_cancellable(
             last_close_line_end = Some(line_end);
         }
 
-        let consumed = if line_end >= source.len() {
-            source.len().saturating_sub(cursor)
-        } else {
-            (line_end + 1).saturating_sub(cursor)
-        };
-        scanned_bytes = scanned_bytes.saturating_add(consumed);
-        if scanned_bytes >= next_byte_check {
-            next_byte_check = next_byte_check.saturating_add(CANCEL_CHECK_BYTES);
-            if cancel.is_cancelled() {
-                return Err(RifError::Cancelled);
-            }
-        }
         if line_end >= source.len() {
             break;
         }
@@ -497,5 +553,58 @@ mod tests {
         let error =
             locate_parts(&source, &limits, &mut Vec::new()).expect_err("strict mode must abort");
         assert!(matches!(error, RifError::StrayClose { .. }));
+    }
+
+    #[test]
+    fn bounded_line_reader_accepts_the_full_envelope_and_strips_crlf() {
+        let cancel = Cancel::new();
+        let mut scanned = ScanCancellation::new(&cancel);
+        let (line, newline) = read_line(b"abcd\r\n", 0, 4, &mut scanned).expect("valid line");
+        assert_eq!(line, b"abcd");
+        assert_eq!(newline, 5, "the newline offset stays absolute");
+
+        let mut scanned = ScanCancellation::new(&cancel);
+        let error = read_line(b"abcde\r\n", 0, 4, &mut scanned)
+            .expect_err("one byte over the envelope must fail");
+        assert!(matches!(
+            error,
+            RifError::LineTooLong {
+                offset: 0,
+                limit: 4
+            }
+        ));
+    }
+
+    #[test]
+    fn bounded_line_reader_rejects_a_huge_line_without_reading_its_tail() {
+        // The line is far longer than the valid envelope; only the envelope
+        // itself is inspected, so the result is LineTooLong (not a full scan).
+        let mut source = vec![b'x'; 4 * 1024 * 1024];
+        source.push(b'\n');
+        let cancel = Cancel::new();
+        let mut scanned = ScanCancellation::new(&cancel);
+        let error = read_line(&source, 0, 8, &mut scanned).expect_err("overlong line");
+        assert!(matches!(
+            error,
+            RifError::LineTooLong {
+                offset: 0,
+                limit: 8
+            }
+        ));
+    }
+
+    #[test]
+    fn bounded_line_reader_observes_cancellation_inside_a_long_line() {
+        // No newline anywhere: the guard must poll at the 1 MiB checkpoint
+        // while still scanning the first line, before the line (or the file)
+        // ends.
+        let source = vec![b'x'; CANCEL_CHECK_BYTES + 16];
+        let cancel = Cancel::new();
+        cancel.cancel();
+        let max_line_bytes = CANCEL_CHECK_BYTES + 32;
+        let mut scanned = ScanCancellation::new(&cancel);
+        let error = read_line(&source, 0, max_line_bytes, &mut scanned)
+            .expect_err("cancellation checkpoints must abort mid-line");
+        assert!(matches!(error, RifError::Cancelled));
     }
 }
