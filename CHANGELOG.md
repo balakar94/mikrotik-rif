@@ -43,7 +43,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   language selector; About groups identity, links and credits. Updates now
   has a dedicated version/status card with a recessed status panel, consistent
   primary/secondary actions, a footer with last-checked and check/retry
-  controls, a visual automatic-updates switch and a “What's new” card.
+  controls, a visual automatic-updates switch and a “What's new” card whose
+  changelog opens in a centred modal instead of a floating window.
 - CI: added the weekly `.github/workflows/advisories.yml` run of `cargo deny
   check advisories licenses sources`, with a failure notification that opens
   or comments on one tracking issue; the packaging workflow now runs a

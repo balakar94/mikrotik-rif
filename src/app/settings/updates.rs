@@ -19,7 +19,7 @@ use crate::i18n;
 use crate::theme::Palette;
 use crate::update;
 
-use super::{ActionStyle, UpdateAction, action_button, card, toggle_switch};
+use super::{ActionStyle, UpdateAction, action_button, card, separator, toggle_switch};
 
 /// Repository changelog, embedded at compile time so the Updates tab can
 /// show recent changes without another network round-trip.
@@ -148,25 +148,22 @@ impl Viewer {
 
         ui.add_space(12.0);
         card(ui, palette, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(&changelog_label)
-                        .size(14.5)
-                        .strong()
-                        .color(palette.text),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if action_button(ui, palette, &open_label, ActionStyle::Secondary, true) {
-                        toggle_changelog_window(ctx);
-                    }
-                });
-            });
+            ui.label(
+                RichText::new(&changelog_label)
+                    .size(14.5)
+                    .strong()
+                    .color(palette.text),
+            );
             ui.add_space(4.0);
             ui.label(
                 RichText::new(&changelog_hint)
                     .size(11.5)
                     .color(palette.muted),
             );
+            ui.add_space(10.0);
+            if action_button(ui, palette, &open_label, ActionStyle::Secondary, true) {
+                toggle_changelog_window(ctx);
+            }
         });
 
         match action {
@@ -302,33 +299,71 @@ impl Viewer {
         action
     }
 
-    /// Bundled changelog ("What's new") in its own window, newest first.
+    /// Bundled changelog ("What's new") in a centred modal, newest first.
     ///
     /// Rendered every frame from [`Viewer::overlays`], not from the settings
-    /// tab, so closing settings leaves it open. `Foreground` order keeps it
-    /// above the settings modal. The file is embedded at compile time: no
-    /// network, always available. Visibility lives in egui temp memory, so
-    /// no `Viewer` field is needed.
+    /// tab, so closing settings leaves it open. A modal keeps it centred over
+    /// the settings dialog instead of floating as a detached window. The file
+    /// is embedded at compile time: no network, always available. Visibility
+    /// lives in egui temp memory, so no `Viewer` field is needed.
     pub(crate) fn changelog_window(&self, ctx: &egui::Context) {
-        let id = egui::Id::unique("changelog-window");
-        let mut open = ctx.memory(|memory| memory.data.get_temp::<bool>(id).unwrap_or(false));
+        let state = egui::Id::unique("changelog-window");
+        let open = ctx.memory(|memory| memory.data.get_temp::<bool>(state).unwrap_or(false));
         if !open {
             return;
         }
         let palette = crate::theme::current(ctx);
         let title = self.i18n.text("update-changelog");
-        egui::Window::new(title)
-            .id(id)
-            .order(egui::Order::Foreground)
-            .default_size([600.0, 480.0])
-            .resizable(true)
-            .open(&mut open)
+        let close_hint = self.i18n.text("settings-close");
+        let available = ctx.content_rect();
+        let width = (available.width() - 120.0).clamp(420.0, 620.0);
+        let height = (available.height() - 160.0).clamp(260.0, 560.0);
+        let frame = egui::Frame::NONE
+            .fill(palette.panel)
+            .stroke(egui::Stroke::new(1.0, palette.card_hover))
+            .corner_radius(16.0)
+            .inner_margin(egui::Margin::same(18));
+        let mut close = false;
+        let response = egui::Modal::new(egui::Id::unique("changelog-modal"))
+            .backdrop_color(Color32::from_black_alpha(115))
+            .frame(frame)
             .show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    render_changelog(ui, &palette, CHANGELOG_MD);
+                ui.set_width(width);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(&title)
+                            .size(18.0)
+                            .strong()
+                            .color(palette.text),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if crate::icons::icon_button(
+                            ui,
+                            &palette,
+                            crate::icons::Glyph::Close,
+                            false,
+                            true,
+                            &close_hint,
+                        ) {
+                            close = true;
+                        }
+                    });
                 });
+                ui.add_space(8.0);
+                separator(ui, &palette);
+                ui.add_space(12.0);
+                egui::ScrollArea::vertical()
+                    .id_salt("changelog-scroll")
+                    .max_height((height - 48.0).max(120.0))
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_width(width);
+                        render_changelog(ui, &palette, CHANGELOG_MD);
+                    });
             });
-        ctx.memory_mut(|memory| memory.data.insert_temp(id, open));
+        if close || response.should_close() {
+            ctx.memory_mut(|memory| memory.data.insert_temp(state, false));
+        }
     }
     /// What the install button should say on this platform.
     ///
