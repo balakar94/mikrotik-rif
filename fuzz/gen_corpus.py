@@ -92,8 +92,17 @@ def seeds() -> dict[str, bytes]:
 
 def main() -> None:
     os.makedirs(CORPUS_DIR, exist_ok=True)
+    expected = seeds()
+    # Keep the directory exactly equal to the generated seed set: remove stale
+    # files left behind when a seed is renamed or dropped, otherwise the CI
+    # drift check would not notice them.
+    for entry in sorted(os.listdir(CORPUS_DIR)):
+        path = os.path.join(CORPUS_DIR, entry)
+        if entry not in expected and os.path.isfile(path):
+            os.remove(path)
+            print(f"removed stale seed {entry}")
     total = 0
-    for name, blob in sorted(seeds().items()):
+    for name, blob in sorted(expected.items()):
         # Smoke-check our own encoder round-trips before writing anything.
         if blob:
             assert len(blob) < 1024, f"{name} seed is not tiny ({len(blob)} bytes)"

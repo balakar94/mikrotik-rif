@@ -25,12 +25,12 @@ jobs:
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    # `rust-toolchain.toml` pins 1.100.0 for local development and takes
+    # `rust-toolchain.toml` pins 1.101.0 for local development and takes
     # precedence over the toolchain installed by the action, so pass the same
     # version explicitly: the 3-OS matrix and the MSRV/formatting job exercise
     # one toolchain, and a contributor's local build matches CI exactly.
     env:
-      RUSTUP_TOOLCHAIN: "1.100.0"
+      RUSTUP_TOOLCHAIN: "1.101.0"
     strategy:
       # A failure on one OS must not hide failures on the others.
       fail-fast: false
@@ -44,12 +44,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # eframe 0.37 pulls winit (x11 + wayland backends) and wgpu (Vulkan
+      # eframe 0.38 pulls winit (x11 + wayland backends) and wgpu (Vulkan
       # backend) on Linux. These -dev packages provide the pkg-config/headers
       # those crates build against. Verified against:
       #   - eframe/egui Linux prerequisites:
       #     https://github.com/emilk/egui/blob/main/crates/eframe/README.md
-      #   - rfd 0.17.2 default features are `xdg-portal` + `wayland`
+      #   - rfd 0.18.0 default features are `xdg-portal` + `wayland`
       #     (no GTK3), so libgtk-3-dev is NOT required.
       #   - Cargo.lock contains no openssl-sys, so libssl-dev is NOT required.
       # libudev-dev/libasound2-dev are only needed for gamepad/audio features
@@ -77,12 +77,12 @@ jobs:
       # (seen twice: commit 3e5fd9e and again on 2026-10-18). `master` keeps
       # its history, so a pinned master commit stays reachable; `toolchain:`
       # is explicit because master's action.yml marks the input required
-      # (`stable` used to supply that default). Rotate all six call sites
+      # (`stable` used to supply that default). Rotate every call site
       # together and re-run zizmor when bumping this pin.
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.101.0"
           components: clippy
 
       - name: Cache Rust build artifacts
@@ -107,15 +107,21 @@ jobs:
         # lockfile (fuzz/Cargo.lock is gitignored), so locking would fail.
         run: cargo run --manifest-path fuzz/Cargo.toml --example verify_corpus
 
-      # The committed seeds must be exactly what gen_corpus.py produces.
+      # The committed seeds must be exactly what gen_corpus.py produces,
+      # including newly generated files (git diff alone ignores untracked files).
       - name: Fuzz corpus is up to date
         if: runner.os == 'Linux'
         run: |
           python3 fuzz/gen_corpus.py
           git diff --exit-code -- fuzz/corpus/
+          if [ -n "$(git status --porcelain --untracked-files=all -- fuzz/corpus/)" ]; then
+            echo "ERROR: fuzz/corpus/ differs from gen_corpus.py output" >&2
+            git status --porcelain --untracked-files=all -- fuzz/corpus/ >&2
+            exit 1
+          fi
 
   msrv:
-    name: msrv (1.100.0)
+    name: msrv (1.101.0)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -140,18 +146,18 @@ jobs:
             libxcb-xfixes0-dev \
             libvulkan-dev
 
-      - name: Install Rust 1.100.0 (MSRV)
+      - name: Install Rust 1.101.0 (MSRV)
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.101.0"
           components: rustfmt
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          key: msrv-1.100.0
+          key: msrv-1.101.0
 
-      # MSRV gate: the crate declares `rust-version = "1.100.0"` in Cargo.toml.
+      # MSRV gate: the crate declares `rust-version = "1.101.0"` in Cargo.toml.
       # The 3-OS matrix and this job now share the same toolchain; this Linux
       # job remains the only place that compiles every target on the declared
       # floor and owns the pinned-toolchain rustfmt check.
@@ -160,10 +166,10 @@ jobs:
       # Formatting lives here, not in the matrix, so rustfmt style stays tied to
       # the pinned toolchain rather than drifting with a newer one.
       - name: Check MSRV
-        run: cargo +1.100.0 check --locked --all-targets
+        run: cargo +1.101.0 check --locked --all-targets
 
       - name: Check formatting (pinned toolchain)
-        run: cargo +1.100.0 fmt --all --check
+        run: cargo +1.101.0 fmt --all --check
 
   semver:
     name: semver-checks (1.x library contract)
@@ -182,7 +188,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.101.0"
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
@@ -211,7 +217,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.101.0"
 
       # Packaging hygiene: fails when `exclude`/`include` in Cargo.toml drifts
       # (e.g. a new top-level asset is not shipped) or when the manifest is
@@ -236,7 +242,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.101.0"
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2

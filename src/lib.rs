@@ -43,6 +43,14 @@ pub fn run() -> eframe::Result {
         std::process::exit(code);
     }
 
+    // Integration-test seam: a bare capture path must fall through to the GUI
+    // branch. Returning here proves that routing deterministically without
+    // opening a window on headless runners or racing a wall-clock liveness
+    // probe (see `tests/cli.rs::bare_path_reaches_the_gui_branch`).
+    if std::env::var_os("MIKROTIK_RIF_TEST_GUI_ONLY").is_some() {
+        return Ok(());
+    }
+
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon/icon.png"))
         .unwrap_or_default();
 

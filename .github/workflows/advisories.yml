@@ -1,0 +1,90 @@
+name: Advisories
+
+# Weekly dependency health check on the default branch: RustSec advisories
+# (including yanked crates), licence policy and allowed sources, using the same
+# pinned cargo-deny version and `deny.toml` policy as the CI gate. Dependabot is
+# intentionally not used (see ROADMAP.md), so a new advisory published between
+# commits is surfaced here instead of waiting for the next pull request.
+on:
+  # Weekly, off-peak: Mondays 05:23 UTC. Staggered from fuzz.yml (04:17) and
+  # packaging-smoke.yml (06:00) to avoid the top-of-hour scheduler rush.
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+# Default read-only: the deny job only inspects Cargo.lock and deny.toml. The
+# notify job narrows its own scope to issues: write so a failed scheduled check
+# can open or update a single tracking issue.
+permissions:
+  contents: read
+
+# One check at a time; a newer dispatch cancels a superseded run.
+concurrency:
+  group: advisories-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  deny:
+    name: cargo-deny (advisories + licenses + sources)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # Read-only job: never leave the token in .git/config.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
+        with:
+          toolchain: "1.101.0"
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      # Same pinned version as ci.yml and deny.toml's header: reproducible from
+      # crates.io and validated against this policy locally.
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked --version 0.19.0
+
+      # Explicit check list, matching ci.yml, so a failure names the policy in
+      # the job log and a new advisory or yanked crate fails this run.
+      - name: Check advisories, licenses and sources
+        run: cargo deny check advisories licenses sources
+
+  notify:
+    name: open or update failure issue
+    needs: deny
+    # Announce a failed scheduled or manual check without creating a new issue
+    # every week: reuse one open tracking issue and comment on it.
+    if: always() && needs.deny.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or comment on the advisory failure issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Weekly advisory check failed"
+          existing="$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open \
+            --search "in:title \"${title}\"" --limit 1 --json number \
+            --jq '.[0].number // empty')"
+          body="$(printf 'The `cargo deny check advisories licenses sources` run failed.\n\nRun: %s\n\nUpdate `Cargo.lock` or `deny.toml` as needed, then close this issue once the check is green.' "${RUN_URL}")"
+          if [ -n "${existing}" ]; then
+            gh issue comment "${existing}" --repo "${GITHUB_REPOSITORY}" --body "${body}"
+          else
+            gh issue create --repo "${GITHUB_REPOSITORY}" --title "${title}" --body "${body}"
+          fi

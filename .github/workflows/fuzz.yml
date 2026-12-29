@@ -6,7 +6,7 @@ name: Fuzz
 # (`continue-on-error: true`), so a parser finding is surfaced as a red job plus
 # an uploaded crash artifact without ever gating pull requests or the release
 # path. This matches the "surface findings without blocking PRs" philosophy in
-# fuzz/README.md ("CI intent (non-blocking)"): a nightly toolchain plus a
+# fuzz/README.md ("CI campaign (non-blocking)"): a nightly toolchain plus a
 # meaningful campaign is too slow/flaky for the PR path. For the same reason
 # this workflow deliberately does NOT run on `pull_request`.
 on:
@@ -59,17 +59,19 @@ jobs:
           persist-credentials: false
 
       # Same SHA-pinned dtolnay action as ci.yml/release.yml, pinned to a
-      # `master` commit for the reason documented there. The explicit
-      # `toolchain: nightly` overrides rust-toolchain.toml's 1.100.0 pin:
-      # cargo-fuzz adds -Zsanitizer=address and the sancov flags, which stable
-      # rustc rejects (fuzz/README.md -> Toolchain). The action only runs
-      # `rustup default nightly`, which the checked-in rust-toolchain.toml
-      # overrides (default is the lowest-precedence choice), so the fuzz steps
-      # spell out `cargo +nightly` explicitly instead of relying on it.
+      # `master` commit for the reason documented there. The explicit nightly
+      # date overrides rust-toolchain.toml's 1.101.0 pin: cargo-fuzz adds
+      # -Zsanitizer=address and the sancov flags, which stable rustc rejects
+      # (fuzz/README.md -> Toolchain). The date is pinned for reproducibility;
+      # bump it together with the cargo-fuzz pin when rotating. The action only
+      # makes that toolchain the rustup default, which the checked-in
+      # rust-toolchain.toml overrides (default is the lowest-precedence
+      # choice), so the fuzz steps spell out `cargo +nightly-2026-12-28`
+      # explicitly instead of relying on it.
       - name: Install nightly Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
-          toolchain: nightly
+          toolchain: nightly-2026-12-28
 
       # Pinned `cargo install` instead of a third-party action: no extra action
       # attack surface beyond the already-trusted (SHA-pinned) toolchain, the
@@ -117,7 +119,7 @@ jobs:
           status=0
           for target in parse_capture unpack_body scan_container expand_payload; do
             echo "::group::fuzz ${target} (max_total_time=${MAX_TOTAL_TIME}s, max_len=65536)"
-            if ! cargo +nightly fuzz run "${target}" -- \
+            if ! cargo +nightly-2026-12-28 fuzz run "${target}" -- \
                  -max_len=65536 \
                  -max_total_time="${MAX_TOTAL_TIME}"; then
               echo "::error::fuzz target '${target}' reported a finding (see fuzz/artifacts/${target}/)"

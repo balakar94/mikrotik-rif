@@ -17,7 +17,6 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
 
 use flate2::Compression;
 use flate2::write::ZlibEncoder;
@@ -547,86 +546,37 @@ fn extract_rejects_module_and_all_together() {
 }
 
 #[test]
-fn bare_path_never_takes_the_cli_path() {
-    // A bare path must fall through to the desktop viewer, whose event loop
-    // blocks. Without a display the process aborts headless, which is
-    // indistinguishable from taking the CLI path, so skip explicitly there.
-    #[cfg(target_os = "linux")]
-    {
-        let has_x11 = std::env::var("DISPLAY").is_ok_and(|value| !value.trim().is_empty());
-        let has_wayland =
-            std::env::var("WAYLAND_DISPLAY").is_ok_and(|value| !value.trim().is_empty());
-        if !has_x11 && !has_wayland {
-            eprintln!(
-                "skipping bare_path_never_takes_the_cli_path: no display \
-                 (DISPLAY and WAYLAND_DISPLAY are unset)"
-            );
-            return;
-        }
-    }
-
-    let wait_ms: u64 = std::env::var("MIKROTIK_RIF_GUI_WAIT_MS")
-        .ok()
-        .and_then(|value| value.trim().parse().ok())
-        .unwrap_or(300);
-    let wait = Duration::from_millis(wait_ms);
-
+fn bare_path_reaches_the_gui_branch() {
+    // A bare path must fall through to the desktop viewer instead of taking
+    // the CLI path. `MIKROTIK_RIF_TEST_GUI_ONLY` returns from the binary right
+    // after CLI dispatch selects the GUI branch, so this asserts the routing
+    // deterministically without opening a window or racing a wall-clock
+    // liveness probe against slow CI runners.
     let (_dir, path) = capture_file("bare-path", &[encode_part(b"log", b"line\n")]);
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_mikrotik-rif"))
+    let output = Command::new(env!("CARGO_BIN_EXE_mikrotik-rif"))
         .arg(&path)
+        .env("MIKROTIK_RIF_TEST_GUI_ONLY", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn the viewer");
+        .output()
+        .expect("run the binary");
 
-    // Liveness probe: the viewer must still be alive at the deadline. An
-    // early exit means the CLI path (or a headless abort) took over.
-    let deadline = Instant::now() + wait;
-    let mut early_status = None;
-    while Instant::now() < deadline {
-        match child.try_wait().expect("poll the viewer") {
-            Some(status) => {
-                early_status = Some(status);
-                break;
-            }
-            None => std::thread::sleep(Duration::from_millis(20)),
-        }
-    }
-    let alive_at_deadline = match child.try_wait().expect("poll the viewer") {
-        Some(status) => {
-            if early_status.is_none() {
-                early_status = Some(status);
-            }
-            false
-        }
-        None => true,
-    };
-    if alive_at_deadline {
-        let _ = child.kill();
-    }
-
-    let output = child.wait_with_output().expect("reap the viewer");
     let stdout = text(&output.stdout);
     let stderr = text(&output.stderr);
-    let stderr_head: String = stderr.lines().take(20).collect::<Vec<_>>().join("\n");
-
-    assert!(
-        alive_at_deadline,
-        "the viewer exited early (status {:?}); expected it alive after {wait_ms}ms; \
-         stdout {stdout:?}; stderr head:\n{stderr_head}",
-        early_status.or(Some(output.status)),
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the GUI branch should return success; stdout {stdout:?}; stderr {stderr:?}"
     );
     assert!(
         !stdout.contains("Usage:") && !stderr.contains("Usage:"),
-        "a bare path printed CLI usage after {wait_ms}ms: stdout {stdout:?}; \
-         stderr head:\n{stderr_head}"
+        "a bare path printed CLI usage: stdout {stdout:?}; stderr {stderr:?}"
     );
     assert!(
         !stdout.contains("headless capture reader") && !stderr.contains("headless capture reader"),
-        "a bare path printed the CLI help banner after {wait_ms}ms: stdout {stdout:?}; \
-         stderr head:\n{stderr_head}"
+        "a bare path printed the CLI help banner: stdout {stdout:?}; stderr {stderr:?}"
     );
 }
 
