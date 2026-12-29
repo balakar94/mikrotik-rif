@@ -227,6 +227,36 @@ jobs:
       - name: Install cargo-packager
         run: cargo install cargo-packager --locked --version 0.11.8
 
+      # cargo-packager 0.11.8 downloads its AppImage helpers and sets AppRun-*
+      # to mode 0764. The appimagetool bundled in the current
+      # linuxdeploy-plugin-appimage continuous build rejects an AppRun not
+      # executable by group/others (>= 0755), which broke Linux AppImage
+      # packaging. Pre-seed cargo-packager's cache with a 0755 AppRun so its
+      # "if !path.exists()" download branch is skipped and the copy keeps the
+      # compliant mode. Remove once cargo-packager sets 0755 itself.
+      - name: Prepare AppImage AppRun permissions
+        if: runner.os == 'Linux' && contains(matrix.formats, 'appimage')
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ matrix.arch }}" in
+            x64) apprun_arch="x86_64" ;;
+            arm64) apprun_arch="aarch64" ;;
+            *)
+              echo "ERROR: unknown matrix arch '${{ matrix.arch }}'" >&2
+              exit 1
+              ;;
+          esac
+          cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage"
+          mkdir -p "${cache_dir}"
+          apprun="${cache_dir}/AppRun-${apprun_arch}"
+          if [ ! -f "${apprun}" ]; then
+            curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
+              -o "${apprun}" \
+              "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-${apprun_arch}"
+          fi
+          chmod 0755 "${apprun}"
+
       # Each tool names its output its own way (cargo-packager after the binary
       # and per-format arch spellings, cargo-generate-rpm after the RPM NEVRA,
       # the macOS disk image after the product). Every artifact is renamed to
