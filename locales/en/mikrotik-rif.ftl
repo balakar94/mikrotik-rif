@@ -50,6 +50,7 @@ label-counter = { $position } / { $total }
 label-copy-suffix = · copy { $count }
 # Translator note: { $position } is the current match, { $total } is the total match count.
 label-find-counter = { $position } / { $total }
+label-find-searching = Searching…
 empty-selection = Pick a module on the left to see its content
 empty-filter = No modules match your search
 empty-no-readable = No readable modules in this capture

@@ -47,6 +47,7 @@ label-compressed = { $size } comprimidos
 label-counter = { $position } / { $total }
 label-copy-suffix = · copia { $count }
 label-find-counter = { $position } / { $total }
+label-find-searching = Buscando…
 empty-selection = Elige un módulo en la lista para ver su contenido
 empty-filter = Ningún módulo coincide con tu búsqueda
 empty-no-readable = No hay módulos legibles en esta captura

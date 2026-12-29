@@ -38,6 +38,7 @@ label-compressed = 压缩后 { $size }
 label-counter = { $position } / { $total }
 label-copy-suffix = · 副本 { $count }
 label-find-counter = { $position } / { $total }
+label-find-searching = 正在搜索…
 empty-selection = 在左侧选择一个模块以查看其内容
 empty-filter = 没有模块符合你的搜索
 empty-no-readable = 此支持包中没有可读模块

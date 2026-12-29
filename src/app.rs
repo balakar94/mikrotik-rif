@@ -1,7 +1,8 @@
 //! Desktop shell: welcome, home, opening animation and the module workspace.
 //!
-//! The interface thread never parses or inflates anything itself. It renders the
-//! current stage and delegates all heavy work to [`Worker`]. Custom-painted
+//! The interface thread never parses, inflates or walks a whole module itself.
+//! It renders the current stage and delegates heavy work to [`Worker`] and the
+//! background in-module match scanner (`workspace::MatchFinder`). Custom-painted
 //! screens read the [`Palette`] that matches the operating system theme.
 
 #![allow(
@@ -35,7 +36,7 @@ use crate::worker::{Event, Worker};
 use self::settings::SettingsTab;
 use self::update_ui::Updater;
 use self::workspace::{
-    FindState, find_case_insensitive, human_size_u64, sanitize, to_number, units,
+    FindState, MatchFinder, find_case_insensitive, human_size_u64, sanitize, to_number, units,
 };
 use crate::worker::MAX_CAPTURE_BYTES;
 
@@ -255,6 +256,12 @@ pub struct Viewer {
     find: String,
     matches: Vec<usize>,
     match_cursor: usize,
+    /// Background scanner for the in-module find query.
+    finder: MatchFinder,
+    /// Sequence of the latest find request whose result may be applied.
+    find_seq: u64,
+    /// Whether the find thread still owes a result.
+    find_pending: bool,
     scroll_to_line: Option<usize>,
     /// Row to restore when the next `BodyView` is shown. A global-search hit
     /// sets it to the first matching line; a normal selection leaves it empty
@@ -325,6 +332,9 @@ impl Viewer {
             find: String::new(),
             matches: Vec::new(),
             match_cursor: 0,
+            finder: MatchFinder::spawn(),
+            find_seq: 0,
+            find_pending: false,
             scroll_to_line: None,
             pending_scroll: None,
             pending_expand: None,
@@ -416,6 +426,8 @@ impl Viewer {
         self.view_order.clear();
         self.view_offsets.clear();
         self.matches.clear();
+        self.find_seq = self.finder.cancel();
+        self.find_pending = false;
         self.visible.clear();
         self.selected = None;
         self.pending_expand = None;
@@ -493,6 +505,17 @@ impl Viewer {
         // saved scroll offset.
         self.scroll_to_line = self.pending_scroll.take();
         self.recompute_matches();
+    }
+
+    /// Apply a completed background in-module find scan, ignoring stale ones.
+    fn poll_find(&mut self) {
+        while let Some((seq, rows)) = self.finder.poll() {
+            if seq == self.find_seq {
+                self.matches = rows;
+                self.match_cursor = 0;
+                self.find_pending = false;
+            }
+        }
     }
 
     /// Cached expanded view for `index`, if the cache still holds it.
@@ -1187,6 +1210,7 @@ impl eframe::App for Viewer {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.last_time = ui.input(|input| input.time);
         self.drain();
+        self.poll_find();
         self.updater.poll();
         self.handle_dropped(ui.ctx());
         // The settings modal consumes its own keys (Esc closes it); letting the
@@ -1215,6 +1239,7 @@ impl eframe::App for Viewer {
             .is_some_and(|start| self.last_time - start < f64::from(FADE_SECONDS));
         if fade_active
             || self.busy.is_some()
+            || self.find_pending
             || self.stage == Stage::Scanning
             || self.search.as_ref().is_some_and(GlobalSearch::is_scanning)
             || self.updater.is_checking()

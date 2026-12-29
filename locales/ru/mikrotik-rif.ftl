@@ -50,6 +50,7 @@ label-compressed = { $size } сжато
 label-counter = { $position } / { $total }
 label-copy-suffix = · копия { $count }
 label-find-counter = { $position } / { $total }
+label-find-searching = Поиск…
 empty-selection = Выберите модуль слева, чтобы увидеть его содержимое
 empty-filter = Ни один модуль не соответствует запросу
 empty-no-readable = В этом дампе нет читаемых модулей

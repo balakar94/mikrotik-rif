@@ -1,8 +1,9 @@
 //! Module workspace: capture list, reading surface and in-module search.
 //!
 //! This module owns the workspace presentation: the top header, the module
-//! rail, the reading surface and the find bar, plus the pure text helpers
-//! used to match text and to format sizes and file names.
+//! rail, the reading surface and the find bar, the background find scanner
+//! that keeps whole-module matching off the interface thread, plus the pure
+//! text helpers used to match text and to format sizes and file names.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -11,12 +12,16 @@
 )]
 
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread;
 
 use eframe::egui::{self, Align, Color32, FontId, Layout, RichText, TextEdit, TextStyle};
 use fluent_bundle::FluentArgs;
 
 use crate::icons;
-use crate::parser::{next_match, scanner::ContainerNote};
+use crate::parser::{PartText, next_match, scanner::ContainerNote};
 use crate::theme::{self, Palette};
 
 use super::Viewer;
@@ -627,12 +632,15 @@ impl Viewer {
         let keys_hint = self.i18n.text("hint-find-keys");
 
         let total = self.matches.len();
-        let position = if total == 0 { 0 } else { self.match_cursor + 1 };
-        // Translator note: `{ $position }` is the current match,
-        // `{ $total }` is the total match count.
-        let counter = self
-            .i18n
-            .progress("label-find-counter", units(position), units(total));
+        let counter = if self.find_pending {
+            self.i18n.text("label-find-searching")
+        } else {
+            let position = if total == 0 { 0 } else { self.match_cursor + 1 };
+            // Translator note: `{ $position }` is the current match,
+            // `{ $total }` is the total match count.
+            self.i18n
+                .progress("label-find-counter", units(position), units(total))
+        };
         let has_match = total > 0;
 
         let mut step = 0i32;
@@ -804,23 +812,187 @@ impl Viewer {
         }
     }
 
-    /// Recompute which lines contain the find query.
+    /// Recompute which lines contain the find query in the background.
+    ///
+    /// Called on the interface thread, which must not walk a whole module (up
+    /// to 256 MiB) on every keystroke. The scan runs on the dedicated find
+    /// thread; [`Viewer::poll_find`] applies the result only when its sequence
+    /// is still the latest request.
     pub(crate) fn recompute_matches(&mut self) {
         let needle = self.find.trim().to_owned();
-        let mut found = Vec::new();
-        if !needle.is_empty()
-            && let Some(body) = &self.body
-        {
-            let text = body.text.text.as_str();
-            for (row, line) in body.index().lines(text) {
-                if find_case_insensitive(line, &needle, 0).is_some() {
-                    found.push(row);
+        self.matches.clear();
+        self.match_cursor = 0;
+        if needle.is_empty() {
+            self.find_seq = self.finder.cancel();
+            self.find_pending = false;
+            return;
+        }
+        let Some(body) = &self.body else {
+            self.find_seq = self.finder.cancel();
+            self.find_pending = false;
+            return;
+        };
+        let text = Arc::clone(&body.text);
+        self.find_seq = self.finder.request(text, needle);
+        self.find_pending = true;
+    }
+}
+
+/// A background scan of the open module for the in-module find query.
+struct FindRequest {
+    /// Monotonic request identifier used to drop superseded scans.
+    seq: u64,
+    /// Expanded text to scan.
+    text: Arc<PartText>,
+    /// Trimmed query to look for.
+    needle: String,
+}
+
+/// Rows found for one find request.
+struct FindResult {
+    seq: u64,
+    rows: Vec<usize>,
+}
+
+/// Background in-module match scanner.
+///
+/// One dedicated thread owns the scan; each request bumps the sequence the
+/// worker checks while scanning, so a superseded scan stops promptly and its
+/// result can never race newer matches into the interface.
+pub(crate) struct MatchFinder {
+    requests: Sender<FindRequest>,
+    results: Receiver<FindResult>,
+    latest: Arc<AtomicU64>,
+    next_seq: u64,
+}
+
+impl MatchFinder {
+    /// Spin up the dedicated scan thread.
+    pub(crate) fn spawn() -> Self {
+        let (requests, request_rx) = mpsc::channel::<FindRequest>();
+        let (result_tx, results) = mpsc::channel::<FindResult>();
+        let latest = Arc::new(AtomicU64::new(0));
+        let latest_thread = Arc::clone(&latest);
+        thread::Builder::new()
+            .name("mikrotik-rif-find".to_owned())
+            .spawn(move || {
+                while let Ok(request) = request_rx.recv() {
+                    if latest_thread.load(Ordering::SeqCst) != request.seq {
+                        continue;
+                    }
+                    let latest_scan = Arc::clone(&latest_thread);
+                    let rows = matching_rows(&request.text.text, &request.needle, || {
+                        latest_scan.load(Ordering::Relaxed) != request.seq
+                    });
+                    // Never deliver a superseded scan: the UI already cleared
+                    // its old matches and will receive the newer request.
+                    if latest_thread.load(Ordering::SeqCst) != request.seq {
+                        continue;
+                    }
+                    if result_tx
+                        .send(FindResult {
+                            seq: request.seq,
+                            rows,
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
                 }
+            })
+            .expect("the find worker thread must start");
+        Self {
+            requests,
+            results,
+            latest,
+            next_seq: 0,
+        }
+    }
+
+    /// Start scanning `text` for `needle`, superseding any earlier scan.
+    pub(crate) fn request(&mut self, text: Arc<PartText>, needle: String) -> u64 {
+        let seq = self.next_sequence();
+        let _ = self.requests.send(FindRequest { seq, text, needle });
+        seq
+    }
+
+    /// Invalidate any running or queued scan; returns the new sequence.
+    pub(crate) fn cancel(&mut self) -> u64 {
+        self.next_sequence()
+    }
+
+    fn next_sequence(&mut self) -> u64 {
+        self.next_seq = self.next_seq.wrapping_add(1);
+        self.latest.store(self.next_seq, Ordering::SeqCst);
+        self.next_seq
+    }
+
+    /// Take the next completed scan, if one is waiting.
+    pub(crate) fn poll(&self) -> Option<(u64, Vec<usize>)> {
+        self.results
+            .try_recv()
+            .ok()
+            .map(|result| (result.seq, result.rows))
+    }
+}
+
+/// Row numbers whose line contains `needle`, using the row numbering of the
+/// reading surface (a trailing newline's empty row can never match a
+/// non-empty needle, so it does not affect the result).
+fn matching_rows(text: &str, needle: &str, cancelled: impl Fn() -> bool) -> Vec<usize> {
+    let mut rows = Vec::new();
+    if needle.is_empty() {
+        return rows;
+    }
+    let mut row = 0usize;
+    let mut start = 0usize;
+    loop {
+        if cancelled() {
+            return Vec::new();
+        }
+        let end = text[start..]
+            .find('\n')
+            .map_or(text.len(), |offset| start + offset + 1);
+        match line_contains(&text[start..end], needle, &cancelled) {
+            Some(true) => rows.push(row),
+            Some(false) => {}
+            None => return Vec::new(),
+        }
+        if end == text.len() {
+            break;
+        }
+        start = end;
+        row += 1;
+    }
+    rows
+}
+
+/// Search one line for `needle`, ignoring ASCII case.
+///
+/// Returns `None` when `cancelled()` asks to stop, so a multi-megabyte line
+/// cannot outlive a newer keystroke; checks at most every 64 KiB of offsets.
+fn line_contains(line: &str, needle: &str, cancelled: impl Fn() -> bool) -> Option<bool> {
+    const CHECK_EVERY: usize = 64 * 1024;
+    let haystack = line.as_bytes();
+    let needle = needle.as_bytes();
+    if needle.is_empty() || haystack.len() < needle.len() {
+        return Some(false);
+    }
+    let last = haystack.len() - needle.len();
+    let mut offset = 0usize;
+    while offset <= last {
+        if cancelled() {
+            return None;
+        }
+        let batch_end = offset.saturating_add(CHECK_EVERY).min(last + 1);
+        for start in offset..batch_end {
+            if haystack[start..start + needle.len()].eq_ignore_ascii_case(needle) {
+                return Some(true);
             }
         }
-        self.matches = found;
-        self.match_cursor = 0;
+        offset = batch_end;
     }
+    Some(false)
 }
 
 /// A clickable chip showing the open capture.
@@ -1122,6 +1294,44 @@ mod tests {
         assert_eq!(find_case_insensitive("aXbXc", "x", 0), Some(1));
         assert_eq!(find_case_insensitive("aXbXc", "x", 2), Some(3));
         assert_eq!(find_case_insensitive("abc", "z", 0), None);
+    }
+
+    #[test]
+    fn matching_rows_matches_case_insensitively_and_honours_cancellation() {
+        let text = "alpha\nBeta\ngamma\nbeta\n";
+        assert_eq!(matching_rows(text, "beta", || false), vec![1, 3]);
+        assert_eq!(matching_rows(text, "absent", || false), Vec::<usize>::new());
+        assert_eq!(matching_rows("a\nb\n", "", || false), Vec::<usize>::new());
+
+        let checks = std::cell::Cell::new(0_u32);
+        let cancelled = matching_rows(text, "beta", || {
+            let next = checks.get() + 1;
+            checks.set(next);
+            next > 1
+        });
+        assert!(cancelled.is_empty(), "cancel must discard partial matches");
+    }
+
+    #[test]
+    fn find_worker_returns_rows_off_the_interface_thread() {
+        let mut finder = MatchFinder::spawn();
+        let text = Arc::new(PartText {
+            text: "one\ntwo\nTWO\n".to_owned(),
+            lossy: false,
+        });
+        let seq = finder.request(text, "two".to_owned());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let result = loop {
+            if let Some(result) = finder.poll() {
+                break result;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "find worker did not answer"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        };
+        assert_eq!(result, (seq, vec![1, 2]));
     }
 
     #[test]

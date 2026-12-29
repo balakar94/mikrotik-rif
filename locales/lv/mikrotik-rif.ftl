@@ -50,6 +50,7 @@ label-compressed = { $size } saspiesti
 label-counter = { $position } / { $total }
 label-copy-suffix = · kopija { $count }
 label-find-counter = { $position } / { $total }
+label-find-searching = Meklē…
 empty-selection = Izvēlieties moduli kreisajā pusē, lai redzētu tā saturu
 empty-filter = Neviens modulis neatbilst meklēšanai
 empty-no-readable = Šajā uztverē nav lasāmu moduļu
