@@ -162,6 +162,10 @@ impl Viewer {
                     .size(12.0)
                     .color(palette.muted),
             );
+            if let Some(reason) = &self.updater.error {
+                ui.add_space(4.0);
+                ui.label(RichText::new(reason.as_str()).color(palette.danger));
+            }
             ui.add_space(6.0);
             if ui
                 .add(

@@ -285,7 +285,10 @@ pub(super) fn get_following_redirects(
 
 /// Resolve a `Location` header against the URL it came from.
 ///
-/// Handles absolute and scheme-relative URLs plus path-relative locations. The
+/// Handles absolute and scheme-relative URLs plus path-relative locations.
+/// Query-only (`?…`) and fragment-only (`#…`) references keep the current
+/// path (and, for `#…`, the current query), as RFC 3986 resolution requires;
+/// treating them as path-relative would invent a bogus path segment. The
 /// result is validated by [`check_url`] before it is requested, so this only
 /// has to build a candidate.
 pub(super) fn resolve_redirect(base: &str, location: &str) -> Result<String, UpdateError> {
@@ -300,12 +303,26 @@ pub(super) fn resolve_redirect(base: &str, location: &str) -> Result<String, Upd
     if let Some(rest) = location.strip_prefix("//") {
         return Ok(format!("{scheme}://{rest}"));
     }
+    let base_without_fragment = base.split('#').next().unwrap_or(base);
+    if location.starts_with('#') {
+        return Ok(format!("{base_without_fragment}{location}"));
+    }
+    if location.starts_with('?') {
+        let base_without_query = base_without_fragment
+            .split('?')
+            .next()
+            .unwrap_or(base_without_fragment);
+        return Ok(format!("{base_without_query}{location}"));
+    }
     let origin = origin_of(base);
     if location.starts_with('/') {
         return Ok(format!("{origin}{location}"));
     }
     // Path-relative: resolve against the directory of the current URL.
-    let base_path = base.split(['?', '#']).next().unwrap_or(base);
+    let base_path = base_without_fragment
+        .split('?')
+        .next()
+        .unwrap_or(base_without_fragment);
     let after_authority = base.split_once("://").map_or(base, |(_, rest)| rest);
     if !after_authority.contains('/') {
         return Ok(format!("{origin}/{location}"));

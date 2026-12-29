@@ -12,7 +12,7 @@
 //! without a window or a network: the tests inject outcomes through the same
 //! channels the worker threads use.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 
 use eframe::egui;
@@ -216,6 +216,17 @@ impl Updater {
         }
     }
 
+    /// Record a failed handoff without losing the verified installer.
+    ///
+    /// `launch_ready` consumes `ready` to stop a double click from launching
+    /// two installers; if the handoff itself fails (the desktop handler is
+    /// unavailable, the file was moved, …), putting the verified path back
+    /// lets the user retry the install instead of repeating the download.
+    pub(crate) fn handoff_failed(&mut self, path: PathBuf, expected_hex: String, reason: String) {
+        self.ready = Some((path, expected_hex));
+        self.error = Some(reason);
+    }
+
     /// Whether a background check is in flight.
     #[must_use]
     pub(crate) fn is_checking(&self) -> bool {
@@ -321,6 +332,7 @@ impl Viewer {
         let Some((path, digest)) = self.updater.ready.take() else {
             return;
         };
+        self.updater.error = None;
         let mut close_requested = false;
         #[cfg(target_os = "linux")]
         match update::maybe_self_replace(&path, &digest) {
@@ -329,7 +341,7 @@ impl Viewer {
             }
             Some(Ok(_)) => {}
             Some(Err(error)) => {
-                self.updater.error = Some(error.to_string());
+                self.updater.handoff_failed(path, digest, error.to_string());
             }
             None => self.finish_handoff(&path, &digest, &mut close_requested),
         }
@@ -355,7 +367,11 @@ impl Viewer {
                 self.updater.release = None;
             }
             Err(error) => {
-                self.updater.error = Some(error.to_string());
+                self.updater.handoff_failed(
+                    path.to_path_buf(),
+                    expected_hex.to_owned(),
+                    error.to_string(),
+                );
             }
         }
     }
@@ -653,5 +669,22 @@ mod tests {
         assert!(!updater.available());
         assert!(updater.last_check.is_none());
         assert!(updater.error.is_none());
+    }
+
+    #[test]
+    fn a_failed_handoff_restores_the_verified_installer() {
+        let mut updater = Updater::default();
+        updater.handoff_failed(
+            PathBuf::from("/tmp/setup.exe"),
+            "digest".to_owned(),
+            "open failed".to_owned(),
+        );
+
+        assert_eq!(
+            updater.ready,
+            Some((PathBuf::from("/tmp/setup.exe"), "digest".to_owned())),
+            "a failed handoff must keep the verified installer for a retry"
+        );
+        assert_eq!(updater.error.as_deref(), Some("open failed"));
     }
 }

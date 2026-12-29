@@ -839,6 +839,33 @@ fn relative_redirects_resolve_against_the_origin() {
 }
 
 #[test]
+fn query_and_fragment_only_redirects_stay_on_the_current_path() {
+    assert_eq!(
+        resolve_redirect("https://github.com/a/b?x=1#old", "?q=2").expect("query-only"),
+        "https://github.com/a/b?q=2"
+    );
+    assert_eq!(
+        resolve_redirect("https://github.com/a/b?x=1#old", "#new").expect("fragment-only"),
+        "https://github.com/a/b?x=1#new"
+    );
+    assert_eq!(
+        resolve_redirect("https://github.com/a/b", "?q=2").expect("query-only without base query"),
+        "https://github.com/a/b?q=2"
+    );
+    assert_eq!(
+        resolve_redirect("https://github.com/a/b#old", "#new")
+            .expect("fragment-only without query"),
+        "https://github.com/a/b#new"
+    );
+    // A query/fragment-only Location must never fall into the path-relative
+    // branch and invent a directory segment.
+    assert_eq!(
+        resolve_redirect("https://github.com/a/b?x=1", "?next=1").expect("same path"),
+        "https://github.com/a/b?next=1"
+    );
+}
+
+#[test]
 fn redirects_are_followed_and_each_hop_is_validated() {
     let transport = FakeTransport::new(vec![
         FakeResponse::redirect("https://release-assets.githubusercontent.com/asset/1"),
