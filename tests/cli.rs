@@ -286,6 +286,30 @@ fn list_json_is_machine_readable_and_indexes_duplicates() {
 }
 
 #[test]
+fn list_json_keeps_hostile_labels_exact_without_emitting_them_raw() {
+    let hostile = "evil\n\x1b[2J\u{202E}spoof\u{200B}word";
+    let (_dir, path) = capture_file(
+        "list-json-hostile",
+        &[encode_part(hostile.as_bytes(), b"body\n")],
+    );
+
+    let output = cli(&[OsStr::new("--list"), OsStr::new("--json"), path.as_os_str()]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr {}",
+        text(&output.stderr)
+    );
+    let rendered = text(&output.stdout);
+    assert!(!rendered.contains('\x1b'), "{rendered:?}");
+    assert!(!rendered.contains('\u{202E}'), "{rendered:?}");
+    assert!(!rendered.contains('\u{200B}'), "{rendered:?}");
+    let document: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("stdout must be valid JSON");
+    assert_eq!(document["parts"][0]["label"], hostile);
+}
+
+#[test]
 fn extract_one_module_to_stdout_prints_exact_text() {
     let (_dir, path) = capture_file(
         "module-stdout",

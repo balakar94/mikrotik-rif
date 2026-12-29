@@ -19,7 +19,7 @@ use std::fmt::Write as _;
 use std::io::{self, IsTerminal as _, Write};
 use std::path::{Path, PathBuf};
 
-use crate::filenames::{escape_label, sanitize};
+use crate::filenames::{escape_label, is_unsafe_display_char, sanitize};
 use crate::parser::{CODE_NAME, Capture, CaptureLimits};
 use crate::worker::MAX_CAPTURE_BYTES;
 
@@ -478,11 +478,13 @@ fn load_capture(path: &Path) -> Result<Capture, CliError> {
 
 /// Print one tab-separated line per part, or a JSON document with `--json`.
 ///
-/// Labels come from the capture file and are untrusted: control characters
-/// (newlines, ANSI escapes) are neutralised with [`escape_label`] so a
-/// hostile label cannot inject lines or terminal sequences into the listing.
-/// JSON escapes them for the same reason. The extracted content itself is
-/// never altered here.
+/// Labels come from the capture file and are untrusted: the TSV listing
+/// neutralises control, bidi and zero-width characters with [`escape_label`]
+/// so a hostile label cannot inject lines or terminal sequences. The JSON
+/// listing keeps the exact label instead — scripts can pass it back to
+/// `--extract --module` — while encoding unsafe display characters as JSON
+/// `\uXXXX` escapes, so the raw document still contains none of them. The
+/// extracted content itself is never altered here.
 ///
 /// The JSON shape is additive and versioned (`schema: 1`) so scripts can rely
 /// on `index` (the part's position, not the duplicate ordinal), `label`,
@@ -523,7 +525,7 @@ fn list_json<W: Write>(capture: &Capture, out: &mut W) -> Result<(), CliError> {
         .map(|(index, part)| {
             serde_json::json!({
                 "index": index,
-                "label": escape_label(part.label()),
+                "label": part.label(),
                 "ordinal": part.ordinal(),
                 "compressed_bytes": part.compressed_len(),
                 "readable": part.is_readable(),
@@ -539,12 +541,64 @@ fn list_json<W: Write>(capture: &Capture, out: &mut W) -> Result<(), CliError> {
     // TSV path, instead of a serialization error surfaced as exit 1.
     let rendered = serde_json::to_string_pretty(&document)
         .map_err(|error| CliError::operational(format!("cannot write JSON: {error}")))?;
+    let rendered = escape_json_unsafe(&rendered);
     if write_bytes(out, rendered.as_bytes())? == Stream::Closed {
         return Ok(());
     }
     write_bytes(out, b"\n")?;
     flush_output(out)?;
     Ok(())
+}
+
+/// Escape unsafe display characters that `serde_json` leaves raw.
+///
+/// JSON has no notion of terminal safety: `serde_json` escapes C0 controls,
+/// quotes and backslashes, but emits DEL, C1 controls and Unicode bidi or
+/// zero-width format characters verbatim. Escaping those as `\uXXXX` keeps
+/// the document equivalent for a JSON parser (the label round-trips exactly)
+/// while a `--list --json` run on a terminal still cannot emit them. JSON
+/// structural characters are ASCII, so any matching character is necessarily
+/// inside a string literal.
+fn escape_json_unsafe(rendered: &str) -> Cow<'_, str> {
+    let mut escaped: Option<String> = None;
+    // Only string contents may be rewritten; the pretty-printer's own newlines
+    // and spaces between tokens are part of the JSON grammar.
+    let mut in_string = false;
+    let mut after_backslash = false;
+    for (offset, character) in rendered.char_indices() {
+        let replace = if in_string {
+            if after_backslash {
+                after_backslash = false;
+                false
+            } else if character == '\\' {
+                after_backslash = true;
+                false
+            } else if character == '"' {
+                in_string = false;
+                false
+            } else {
+                is_unsafe_display_char(character)
+            }
+        } else {
+            if character == '"' {
+                in_string = true;
+            }
+            false
+        };
+        if replace {
+            let buffer = escaped.get_or_insert_with(|| String::with_capacity(rendered.len() + 16));
+            if buffer.is_empty() {
+                buffer.push_str(&rendered[..offset]);
+            }
+            let mut units = [0_u16; 2];
+            for unit in character.encode_utf16(&mut units) {
+                write!(buffer, "\\u{unit:04x}").expect("writing into a String never fails");
+            }
+        } else if let Some(buffer) = escaped.as_mut() {
+            buffer.push(character);
+        }
+    }
+    escaped.map_or(Cow::Borrowed(rendered), Cow::Owned)
 }
 
 /// Expand the selected modules into their destination, reporting written paths
@@ -787,15 +841,17 @@ fn extract_to_stdout<W: Write>(
     Ok(())
 }
 
-/// Replace terminal control characters in expanded text.
+/// Replace terminal-hazardous characters in expanded text.
 ///
 /// Tab, CR and LF are kept because they are ordinary text formatting; every
-/// other C0/C1 control (including ESC, BEL and DEL) becomes `?`. The result
-/// borrows the input when nothing was replaced, so clean modules cost no copy.
+/// other C0/C1 control (including ESC, BEL and DEL) becomes `?`, as do the
+/// bidi and zero-width format characters shared with [`escape_label`]. The
+/// result borrows the input when nothing was replaced, so clean modules cost
+/// no copy.
 fn sanitize_terminal(text: &str) -> Cow<'_, str> {
     let mut cleaned: Option<String> = None;
     for (offset, character) in text.char_indices() {
-        if is_terminal_control(character) {
+        if is_unsafe_terminal_char(character) {
             let buffer = cleaned.get_or_insert_with(|| String::with_capacity(text.len()));
             if buffer.is_empty() {
                 buffer.push_str(&text[..offset]);
@@ -808,9 +864,10 @@ fn sanitize_terminal(text: &str) -> Cow<'_, str> {
     cleaned.map_or(Cow::Borrowed(text), Cow::Owned)
 }
 
-/// Whether a character can drive a terminal rather than being ordinary text.
-fn is_terminal_control(character: char) -> bool {
-    character.is_control() && !matches!(character, '\n' | '\r' | '\t')
+/// Whether a character can drive or spoof a terminal rather than being
+/// ordinary text.
+fn is_unsafe_terminal_char(character: char) -> bool {
+    is_unsafe_display_char(character) && !matches!(character, '\n' | '\r' | '\t')
 }
 
 /// Expand every selected module into `directory`, one sanitised file per part,
@@ -1141,15 +1198,17 @@ mod tests {
     }
 
     #[test]
-    fn terminal_sanitizer_keeps_layout_controls_and_replaces_escapes() {
-        let text = "line\u{1b}]52;c;clipboard\u{7}\nnext\tfield\r";
+    fn terminal_sanitizer_keeps_layout_controls_and_replaces_hazards() {
+        let text = "line\u{1b}]52;c;clipboard\u{7}\nnext\tfield\r\u{202E}spoof\u{200B}word";
         let cleaned = sanitize_terminal(text);
         assert!(!cleaned.contains('\u{1b}'));
         assert!(!cleaned.contains('\u{7}'));
+        assert!(!cleaned.contains('\u{202E}'));
+        assert!(!cleaned.contains('\u{200B}'));
         assert!(cleaned.contains('\n'));
         assert!(cleaned.contains('\t'));
         assert!(cleaned.contains('\r'));
-        assert_eq!(cleaned.matches('?').count(), 2);
+        assert_eq!(cleaned.matches('?').count(), 4);
 
         let clean = "plain\nlines\ttoo\r\n";
         assert!(matches!(sanitize_terminal(clean), Cow::Borrowed(_)));
@@ -1798,5 +1857,22 @@ mod tests {
             .count();
         assert_eq!(header_lines, 2, "{text:?}");
         assert!(text.contains("evil\n"), "body stays verbatim");
+    }
+
+    #[test]
+    fn json_labels_round_trip_and_escape_terminal_hazards() {
+        let hostile = "alpha\n===== beta\x1b[2J\u{202E}omega\u{200B}spoof";
+        let (_dir, path) = capture_file(
+            "hostile-json-label",
+            &[encode_part(hostile.as_bytes(), b"evil\n")],
+        );
+        let mut output = Vec::new();
+        list(&path, true, &mut output).expect("json listing");
+        let rendered = String::from_utf8(output.clone()).expect("utf-8");
+        assert!(!rendered.contains('\x1b'), "{rendered:?}");
+        assert!(!rendered.contains('\u{202E}'), "{rendered:?}");
+        assert!(!rendered.contains('\u{200B}'), "{rendered:?}");
+        let document: serde_json::Value = serde_json::from_slice(&output).expect("JSON must parse");
+        assert_eq!(document["parts"][0]["label"], hostile);
     }
 }

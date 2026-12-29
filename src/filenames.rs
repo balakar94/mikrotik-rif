@@ -67,8 +67,10 @@ pub(crate) fn sanitize(label: &str) -> String {
 ///
 /// Every control, bidi and zero-width format character becomes `_`; all other
 /// characters — including `/`, whitespace and Unicode — are preserved. The
-/// extracted file content is never passed through here, only display text
-/// such as `--list` columns and `--extract --stdout` part headers.
+/// extracted file content is never passed through here, only human-facing
+/// display text such as the `--list` TSV columns and `--extract --stdout` part
+/// headers. `--list --json` deliberately preserves the exact label with JSON
+/// `\u` escapes instead, so scripts can pass it back to `--extract --module`.
 pub(crate) fn escape_label(label: &str) -> String {
     label
         .chars()
@@ -100,7 +102,7 @@ fn cap_filename(cleaned: &str) -> String {
 /// U+202E RIGHT-TO-LEFT OVERRIDE or U+200B ZERO WIDTH SPACE are not controls
 /// but can spoof a displayed name or split a visible word, so they are treated
 /// the same way. Line/paragraph separators are included for the same reason.
-fn is_unsafe_display_char(character: char) -> bool {
+pub(crate) fn is_unsafe_display_char(character: char) -> bool {
     character.is_control()
         || matches!(
             character,
