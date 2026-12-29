@@ -149,9 +149,15 @@ impl Updater {
             }
             Some(CheckOutcome::NotModified) => {
                 // Nothing changed since the last check: keep the current state
-                // (which may be an update still waiting to be installed).
+                // (which may be an update still waiting to be installed). With
+                // no offered release or verified installer this is an up-to-date
+                // answer, so a manual re-check (which clears the previous
+                // result while the request runs) returns to that state.
                 self.check = CheckState::Idle;
                 self.last_check = Some(update::now_unix());
+                if self.release.is_none() && self.ready.is_none() && self.up_to_date.is_none() {
+                    self.up_to_date = Some(true);
+                }
             }
             Some(CheckOutcome::Failed(reason)) => {
                 self.check = CheckState::Idle;
@@ -527,6 +533,39 @@ mod tests {
         assert_eq!(updater.etag.as_deref(), Some("\"same\""));
         assert_eq!(updater.up_to_date, None);
         assert!(updater.last_check.is_some());
+    }
+
+    #[test]
+    fn not_modified_without_a_pending_update_returns_to_up_to_date() {
+        let mut updater = Updater {
+            etag: Some("\"same\"".to_owned()),
+            ..Updater::default()
+        };
+        let tx = checking(&mut updater, true);
+        tx.send(CheckOutcome::NotModified).unwrap();
+
+        updater.poll();
+
+        assert_eq!(
+            updater.up_to_date,
+            Some(true),
+            "a 304 with nothing pending is still an up-to-date answer"
+        );
+        assert!(updater.last_check.is_some());
+    }
+
+    #[test]
+    fn not_modified_keeps_an_existing_up_to_date_result() {
+        let mut updater = Updater {
+            up_to_date: Some(true),
+            ..Updater::default()
+        };
+        let tx = checking(&mut updater, true);
+        tx.send(CheckOutcome::NotModified).unwrap();
+
+        updater.poll();
+
+        assert_eq!(updater.up_to_date, Some(true));
     }
 
     #[test]

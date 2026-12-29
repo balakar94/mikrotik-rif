@@ -1118,8 +1118,17 @@ impl Viewer {
         if self.stage != Stage::Workspace {
             self.settings_access(ctx);
         }
-        self.settings_modal(ctx);
-        self.changelog_window(ctx);
+        let changelog_open = ctx.memory(|memory| {
+            memory
+                .data
+                .get_temp::<bool>(egui::Id::unique("changelog-window"))
+                .unwrap_or(false)
+        });
+        if changelog_open {
+            self.changelog_window(ctx);
+        } else {
+            self.settings_modal(ctx);
+        }
         self.draw_fade(ctx, palette);
         self.panic_dialog(ctx);
     }

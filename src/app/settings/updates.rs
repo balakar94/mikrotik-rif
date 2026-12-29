@@ -85,20 +85,13 @@ impl Viewer {
                 )
                 .on_hover_text(build_tooltip);
             });
-            ui.add_space(12.0);
-            let outer_width = ui.available_width();
-            egui::Frame::NONE
-                .fill(palette.surface)
-                .stroke(egui::Stroke::new(1.0, palette.card_hover))
-                .corner_radius(10.0)
-                .inner_margin(egui::Margin::symmetric(12, 10))
-                .show(ui, |ui| {
-                    ui.set_width((outer_width - 24.0).max(120.0));
-                    let status_action = self.update_status(ui, palette);
-                    if action.is_none() {
-                        action = status_action;
-                    }
-                });
+            ui.add_space(10.0);
+            separator(ui, palette);
+            ui.add_space(10.0);
+            let status_action = self.update_status(ui, palette);
+            if action.is_none() {
+                action = status_action;
+            }
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 if !checking && let Some(last) = self.updater.last_check {

@@ -497,6 +497,10 @@ impl Viewer {
                         Layout::top_down(Align::Min),
                         |ui| {
                             ui.set_width(content_width);
+                            // The outer horizontal zeroed item spacing so the
+                            // sidebar/separator gaps are exact; restore the
+                            // normal horizontal rhythm inside the content pane.
+                            ui.spacing_mut().item_spacing.x = 8.0;
                             let heading = match tab {
                                 SettingsTab::General => &tab_general,
                                 SettingsTab::Updates => &tab_updates,
@@ -515,6 +519,7 @@ impl Viewer {
                                 .auto_shrink([false, false])
                                 .show(ui, |ui| {
                                     ui.set_width(content_width);
+                                    ui.spacing_mut().item_spacing.x = 8.0;
                                     match tab {
                                         SettingsTab::General => {
                                             self.general_tab(ui, &palette, ctx);
